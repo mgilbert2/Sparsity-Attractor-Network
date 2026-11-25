@@ -9,10 +9,11 @@ The project declares Python 3.11 or newer. Python and dependencies are managed w
 ```powershell
 uv python install 3.11
 uv sync --python 3.11
-uv run python -m src.abac
+just
+just run
 ```
 
-The `just` shortcuts below are optional; each runs a Python module through `uv`.
+`just` lists the common commands, and `just run` trains one network. The shortcuts require `just` and `uv` on your PATH; each recipe runs a Python module through `uv`. If you prefer to skip `just`, use `uv run python -m src.abac` for a single run or `uv run python -m src.sweep` for a sweep, with the same options.
 
 ## The network
 
@@ -68,9 +69,8 @@ Recall compares the reconstructed B/C slot with every B and C candidate by squar
 Hidden sparsity is controlled separately from the sparse A/B/C input patterns. Set `--hidden-target` to a soft target for the mean activation across hidden neurons **within each pattern**, after Hopfield settling. For example:
 
 ```powershell
-uv run python -m src.abac --hidden-target 0.1 --sparsity-weight 1
-uv run python -m src.sweep
-uv run python -m src.sweep --targets none 0.05 0.1 0.2 0.4 --seeds 0 1 2 3 4 --plot figures/hidden_sparsity.png
+just run --hidden-target 0.1 --sparsity-weight 1
+just sweep
 ```
 
 The training objective adds `sparsity_weight * n_hidden / 2 * (mean(h) - hidden_target)^2` to reconstruction cross-entropy, where `h` is the code passed to the decoder after any k-winner gate. The target encourages a level of activity; it does not enforce an exact number of active neurons. Omitting the target, or setting its weight to zero, preserves the reconstruction objective. The penalty is applied during training; inference uses the learned weights, Hopfield dynamics, and optional k-winner gate.
@@ -82,6 +82,42 @@ The default sweep compares no penalty and targets of 0.05, 0.1, 0.2, and 0.4, us
 Raw results go to `figures/hidden_sparsity.csv`, and means plus sample standard deviations across seeds go to `figures/hidden_sparsity_summary.csv`. Use `--output` to choose another location. Each result includes AB recall after AB, AB and AC recall after AC, signed AB forgetting (AB before AC minus AB after AC), and measured hidden activity on both lists' final recall probes. Both mean sigmoid activation and the fraction of activations above 0.5 are recorded, so low mean activity can be distinguished from fewer strongly active neurons. The optional plot shows mean ± sample standard deviation across seeds.
 
 Every configuration starts with a fresh network. Completed raw rows are flushed to disk as runs finish; the summary is written after the sweep completes. Changing `--output` changes the summary's location and stem as well.
+
+### Sweep commands (PowerShell)
+
+Run these commands from the repository root after setup. `just sweep` forwards the options to `src.sweep`.
+
+Start with a quick check: two activity settings, one seed, and both the feedforward and Hopfield models make four short runs. Each phase uses only two epochs; this checks that the sweep runs, rather than measuring learning after full training.
+
+```powershell
+just sweep --targets none 0.1 --seeds 0 --hidden 8 --epochs-ab 2 --epochs-ac 2 --output figures/smoke.csv
+```
+
+For the full soft activity-target sweep, compare five settings across five seeds and two models: 50 runs, each with 100 AB epochs followed by 100 AC epochs. `none` is the control without an activity penalty.
+
+```powershell
+just sweep --targets none 0.05 0.1 0.2 0.4 --seeds 0 1 2 3 4 --hopfield-steps 0 3 --output figures/soft_sparsity.csv --plot figures/soft_sparsity.png
+```
+
+For a hard k-winner sweep, vary the fraction of hidden positions retained and disable the soft penalty with `--targets none`. The PowerShell loop runs one sweep per fraction, for 50 runs in total:
+
+```powershell
+foreach ($fraction in 0.05, 0.1, 0.2, 0.4, 1.0) {
+    just sweep --targets none --sparsity $fraction --seeds 0 1 2 3 4 --hopfield-steps 0 3 --output "figures/hard_sparsity_$fraction.csv"
+}
+```
+
+With the default 40 hidden neurons, these fractions retain 2, 4, 8, 16, and 40 positions respectively. Each fraction gets its own raw CSV and summary; the 1.0 fraction is the control retaining every position. `--targets` varies a soft mean-activity target, while `--sparsity` fixes the hard fraction retained.
+
+To run only the Hopfield model and train on complete patterns without blank-slot probes, use:
+
+```powershell
+just sweep --hopfield-steps 3 --no-probes --output figures/no_probes.csv --plot figures/no_probes.png
+```
+
+This compares the five default activity settings across five seeds, for 25 runs. Recall is still tested with blank-slot probes.
+
+Each sweep writes the requested raw CSV and a matching `_summary.csv`; for example, `figures/soft_sparsity.csv` produces `figures/soft_sparsity_summary.csv`. Adding `--plot` also saves a chart. Reusing an output path replaces its previous files. Generated files in `figures/` are ignored by Git.
 
 ### Options and controls
 
@@ -106,13 +142,7 @@ Every configuration starts with a fresh network. Completed raw rows are flushed 
 
 For a hard k-winner experiment, run `just run --sparsity 0.1`. The sweep also accepts one fixed `--sparsity` value, for example `just sweep --sparsity 0.1 --hopfield-steps 3`. Its `--targets` grid varies the soft activity target while keeping the k-winner fraction fixed.
 
-For a small command-line smoke run:
-
-```powershell
-uv run python -m src.sweep --targets none 0.1 --seeds 0 --hidden 8 --epochs-ab 2 --epochs-ac 2 --output figures/smoke.csv
-```
-
-Use `uv run python -m src.abac --help` or `uv run python -m src.sweep --help` for command-specific options.
+Use `just run --help` or `just sweep --help` for command-specific options.
 
 ### Reading the output
 
@@ -134,7 +164,7 @@ New raw outputs also record `sparsity` and `k_active`, the requested hard fracti
 The recorded sweep used 8 pairs, 40 hidden neurons, learning rate 0.2, 100 AB epochs followed by 100 AC epochs, probe training enabled, sparsity weight 1, seeds 0 through 4, and 0 or 3 recurrent sweeps. The hard fraction was 1.0, so every hidden position was retained. The following command reproduces those settings and creates a plot:
 
 ```powershell
-uv run python -m src.sweep --plot figures/hidden_sparsity.png
+just sweep --plot figures/hidden_sparsity.png
 ```
 
 Every run reached 100% AB recall before AC training and 100% AC recall afterward. The Hopfield results below are means across five seeds:
