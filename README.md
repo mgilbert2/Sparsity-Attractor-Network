@@ -47,11 +47,11 @@ The recurrent updates themselves use the full continuous state. The hard readout
 | Command | Purpose |
 | --- | --- |
 | `just` | List common commands. |
-| `just run` | Train AB, then AC, and print recall. |
+| `just run` | Train AB, then AC, and print recall; `--condition baseline` trains AB only. |
 | `just plot` | Also save the recall curve to `figures/abac.png`. |
 | `just pure` | Train on complete patterns only, without blank-slot probes. |
 | `just task` | Print the generated patterns. |
-| `just sweep` | Compare hidden activity targets across seeds and models. |
+| `just sweep` | Compare hidden activity targets, or named Baseline/Interference conditions. |
 | `just test` | Run the numerical and experiment checks. |
 
 The hidden layer uses 3 recurrent sweeps by default. For example, `just run --hopfield-steps 5` uses 5 sweeps, and `just run --hopfield-steps 0` reproduces the original feedforward autoencoder. `--hidden` still controls the number of hidden neurons. `--no-probes` controls training examples and works with either setting.
@@ -63,6 +63,36 @@ Run the numerical gradient and model checks with `uv run python -m unittest disc
 The AB-to-AC switch measures catastrophic interference: whether learning AC causes the network to forget AB. Recurrent connections alone do not guarantee that the model retains both lists.
 
 Recall compares the reconstructed B/C slot with every B and C candidate by squared distance. A wrong-list response counts as an error. Both lists are tested after every epoch. High AB recall before the switch and high AC recall afterward show that each list can be learned; preserving AB **after AC training** is the test of resistance to interference. These are trained associations, so this experiment does not measure generalization to held-out pairs. The printed values are recall fractions, not reconstruction losses.
+
+### Baseline and Interference conditions
+
+Both conditions measure recall of **B from A + context1**, with the associate slot blank:
+
+| Condition | Training before the AB recall test |
+| --- | --- |
+| `baseline` | Learn A-B-context1, then test A + context1. No AC training. |
+| `interference` | Learn A-B-context1, learn A-C-context2, then test A + context1. |
+
+Context1 is the existing AB list context; context2 is the existing AC list context. The A cues are shared between lists. Matched seeds give both conditions identical item patterns, initial weights, and AB training order. They reach identical weights at the end of AB training; only Interference continues through AC. With the default probe training, both full AB examples and A + context1 probes teach the AB associations. `--no-probes` disables probe training while keeping the same recall test.
+
+For a single network, choose the condition explicitly:
+
+```powershell
+just run --condition baseline --sparsity 0.1
+just run --condition interference --sparsity 0.1
+```
+
+For a Hopfield-only comparison across five hard sparsity fractions and five matched seeds, run:
+
+```powershell
+just sweep --conditions baseline interference --sparsities 0.05 0.1 0.2 0.4 1.0 --targets none --hopfield-steps 3 --seeds 0 1 2 3 4 --output results/hopfield_conditions/conditions.csv --plot results/hopfield_conditions/conditions.png
+```
+
+This produces 50 condition rows: five fractions x five seeds x two conditions. Baseline uses 100 AB epochs and zero AC epochs; Interference uses 100 of each. The plot compares AB recall for Baseline and Interference at each fraction. Hard sparsity still applies after recurrent settling. To compare soft targets instead, use `--sparsity 1.0 --targets none 0.05 0.1 0.2 0.4` in place of `--sparsities ... --targets none`.
+
+With `--conditions`, raw and summary CSVs label each condition and record the actual training epochs, `test_list=AB`, and `test_context=context1`. `ab_recall` is the primary outcome, `ab_after_ab` records the matched AB endpoint, and `ab_forgetting` is their difference. `mean_hidden` and `fraction_above_half` use only the AB recall probes at that condition's final state. Summary columns use `_mean` and `_sd` for means and sample standard deviations across seeds, grouped separately for every condition and training configuration.
+
+The earlier wide-format sweep remains available when `--conditions` is omitted: `ab_after_ab` corresponds to Baseline and `ab_after_ac` to Interference. Its hidden activity metrics continue to pool final probes from both lists. This preserves the format of the recorded experiments below. `--sparsities` requires named conditions; `--sparsity` chooses a single fixed fraction in either mode. Select `--conditions baseline` or `--conditions interference` to run one condition alone.
 
 ## Hidden sparsity experiments
 
@@ -123,9 +153,12 @@ Each sweep writes the requested raw CSV and a matching `_summary.csv`; for examp
 
 | Option | Default | Meaning |
 | --- | --- | --- |
+| `--condition` | `interference` | Single-run protocol: `baseline` trains AB only; `interference` trains AB then AC. |
+| `--conditions` | Unset | Named protocols for `src.sweep`, such as `baseline interference`; each saves a separate row. |
 | `--pairs` | `8` | Number of associations per list. |
 | `--hidden` | `40` | Number of hidden neurons; independent of activity sparsity. |
 | `--sparsity` | `1.0` | Fraction of hidden positions retained by k-winners-take-all after settling; between 0 and 1, with at least one retained position. |
+| `--sparsities` | Unset | Multiple hard fractions for a named-condition sweep; mutually exclusive with `--sparsity`. |
 | `--lr` | `0.2` | Learning rate for all trainable connections. |
 | `--epochs-ab`, `--epochs-ac` | `100` each | Training epochs per phase. |
 | `--hopfield-steps` | `3` for `src.abac`; `0 3` for `src.sweep` | Recurrent sweeps; zero is the feedforward control. The sweep accepts multiple values. |
@@ -199,6 +232,7 @@ A later [Hopfield-only experiment](results/hopfield_sparsity_2026-11-25/README.m
 | [src/sparsity.py](src/sparsity.py) | `n_active()` converts the hard fraction to a retained count. `k_winners_take_all()` masks all other activations; `return_mask=True` also provides the mask for backpropagation. |
 | [src/abac.py](src/abac.py) | `train_epoch()` trains one shuffled pass, `recall()` scores a list, and `run()` returns the trained model, task, and epoch history. `print_history()` and `plot_history()` display that history. |
 | [src/sweep.py](src/sweep.py) | `sweep()` yields one result dictionary per setting and seed. `summarize()` computes grouped means and sample standard deviations. |
+| [src/conditions.py](src/conditions.py) | `sweep_conditions()` compares named protocols with matched seeds and the same AB recall probes. `summarize_conditions()` groups by condition and training configuration. |
 | [src/sweep_plot.py](src/sweep_plot.py) | `plot_summary()` saves the four-panel comparison from a sweep summary. |
 
 For example, inspect a trained network's hidden state and recall:
@@ -228,4 +262,4 @@ print("Mean hidden activity:", hidden.mean())
 uv run python -m unittest discover -s tests -v
 ```
 
-The automated checks cover numerical gradients through encoder, decoder, recurrence, the k-winner gate, and the activity penalty; energy descent during asynchronous updates; finite activations for extreme inputs; vector/batch agreement; equivalence to the dense and k-winner feedforward models with recurrence disabled; retained-position counts and sparsity validation; reduced activity under a low target; matched zero-penalty controls; summary statistics; and CSV output from a small command-line sweep. All 20 current checks passed with the Python 3.10 fallback described above.
+The automated checks cover numerical gradients through encoder, decoder, recurrence, the k-winner gate, and the activity penalty; energy descent during asynchronous updates; finite activations for extreme inputs; vector/batch agreement; equivalence to the dense and k-winner feedforward models with recurrence disabled; retained-position counts and sparsity validation; reduced activity under a low target; matched zero-penalty controls; summary statistics; and CSV output from small command-line sweeps. Condition checks verify that Baseline never trains AC, Interference begins AC with the identical trained AB weights, both use the original AB cues, named recall scores reproduce the earlier wide-format endpoints, and summaries keep conditions and sparsity settings separate. All 28 current checks passed under Python 3.12.14 with NumPy 2.3.5.

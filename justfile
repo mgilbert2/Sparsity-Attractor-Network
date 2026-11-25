@@ -6,7 +6,7 @@ default:
     @echo "just plot   Same, and save a recall plot to figures/"
     @echo "just pure   Train on full patterns only"
     @echo "just task   Print the AB and AC patterns"
-    @echo "just sweep  Compare hidden sparsity targets across seeds"
+    @echo "just sweep  Compare sparsity and learning conditions across seeds"
     @echo "just test   Check model gradients and experiment outputs"
 
 run *args:

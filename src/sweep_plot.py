@@ -5,6 +5,48 @@ import numpy as np
 from src.sweep import target_label
 
 
+def plot_conditions(summary, path):
+    """Compare AB recall under named conditions for each sparsity and model."""
+    import matplotlib.pyplot as plt
+
+    steps = list(dict.fromkeys(row["hopfield_steps"] for row in summary))
+    targets = list(dict.fromkeys(row["hidden_target"] for row in summary))
+    conditions = list(dict.fromkeys(row["condition"] for row in summary))
+    fractions = sorted({row["sparsity"] for row in summary})
+    lookup = {(row["hopfield_steps"], row["hidden_target"], row["sparsity"],
+               row["condition"]): row for row in summary}
+    fig, axes = plt.subplots(len(steps), len(targets), squeeze=False, sharey=True,
+                             figsize=(4.2 * len(targets), 3.8 * len(steps)))
+    positions = np.arange(len(fractions))
+    width = 0.8 / len(conditions)
+    colors = {"baseline": "#286a9d", "interference": "#c36c28"}
+    for row_index, step_count in enumerate(steps):
+        for column_index, target in enumerate(targets):
+            axis = axes[row_index, column_index]
+            for index, condition in enumerate(conditions):
+                group = [lookup[step_count, target, fraction, condition] for fraction in fractions]
+                means = [row["ab_recall_mean"] for row in group]
+                deviations = [row["ab_recall_sd"] for row in group]
+                offset = (index - (len(conditions) - 1) / 2) * width
+                axis.bar(positions + offset, means, width=width, yerr=deviations,
+                         capsize=3, label=condition.title(), color=colors[condition])
+            model = "Feedforward" if step_count == 0 else f"Hopfield ({step_count} sweeps)"
+            axis.set_title(f"{model}; soft target={target_label(target)}")
+            axis.set_xticks(positions, [f"{fraction:g}" for fraction in fractions])
+            axis.set_xlabel("Hard fraction retained after settling")
+            axis.set_ylim(-0.1, 1.2)
+            axis.set_ylabel("AB recall: A + context1")
+            axis.yaxis.grid(True, alpha=0.2)
+            axis.set_axisbelow(True)
+    axes[0, 0].legend(frameon=False)
+    fig.suptitle("Baseline vs Interference: mean +/- sample SD across seeds")
+    fig.tight_layout()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+    print(f"Saved {path}")
+
+
 def plot_summary(summary, path):
     """Compare model settings with bars showing mean and sample SD across seeds."""
     import matplotlib.pyplot as plt

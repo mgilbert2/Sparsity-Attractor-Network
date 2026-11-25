@@ -1,4 +1,4 @@
-"""AB then AC training with recall tests after every epoch."""
+"""Baseline AB learning or AB/AC interference, with recall after every epoch."""
 
 import argparse
 from pathlib import Path
@@ -7,6 +7,9 @@ import numpy as np
 
 from src.autoencoder import Autoencoder
 from src.patterns import Layout, make_task
+
+
+CONDITIONS = ("baseline", "interference")
 
 
 def recall(net, task, list_name):
@@ -47,19 +50,29 @@ def train_epoch(net, task, list_name, rng, with_probes=True):
 
 def run(n_pairs=8, n_hidden=40, lr=0.2, sparsity=1.0, epochs_ab=100,
         epochs_ac=100, with_probes=True, seed=0, hopfield_steps=3,
-        hidden_target=None, sparsity_weight=1.0):
-    """Train on AB, then AC, testing recall on both lists after each epoch.
+        hidden_target=None, sparsity_weight=1.0, condition="interference"):
+    """Train AB alone (baseline) or AB then AC (interference).
 
     Returns the network, the task, and a history of
     (phase, AB recall, AC recall), one entry per epoch.
+    Both conditions test AB with A and context1; baseline never trains AC.
     """
+    if condition not in CONDITIONS:
+        raise ValueError(f"Condition must be one of {CONDITIONS}")
+    if epochs_ab < 1 or epochs_ac < 0:
+        raise ValueError("AB epochs must be positive and AC epochs nonnegative")
+    if condition == "interference" and epochs_ac < 1:
+        raise ValueError("Interference requires at least one AC epoch")
     task = make_task(n_pairs, Layout(), seed)
     net = Autoencoder(task.layout.size, n_hidden, lr=lr, sparsity=sparsity,
                       seed=seed, hopfield_steps=hopfield_steps,
                       hidden_target=hidden_target, sparsity_weight=sparsity_weight)
     rng = np.random.default_rng(seed)
     history = []
-    for phase, n_epochs in (("AB", epochs_ab), ("AC", epochs_ac)):
+    phases = [("AB", epochs_ab)]
+    if condition == "interference":
+        phases.append(("AC", epochs_ac))
+    for phase, n_epochs in phases:
         for _ in range(n_epochs):
             train_epoch(net, task, phase, rng, with_probes)
             history.append((phase, recall(net, task, "AB"),
@@ -86,7 +99,11 @@ def plot_history(history, path):
     fig, ax = plt.subplots(figsize=(6, 3))
     ax.plot(epochs, ab, color="black", label="AB")
     ax.plot(epochs, ac, color="black", linestyle="--", label="AC")
-    ax.axvline(switch + 0.5, color="gray", linewidth=0.8)
+    if any(entry[0] == "AC" for entry in history):
+        ax.axvline(switch + 0.5, color="gray", linewidth=0.8)
+        ax.set_title("Interference: AB then AC")
+    else:
+        ax.set_title("Baseline: AB training only")
     ax.set_xlabel("epoch")
     ax.set_ylabel("recall")
     ax.set_ylim(-0.05, 1.05)
@@ -100,6 +117,8 @@ def plot_history(history, path):
 def main():
     """Command-line entry point: parse flags, run, print, and plot."""
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--condition", choices=CONDITIONS, default="interference",
+                   help="baseline: train AB only; interference: train AB then AC")
     p.add_argument("--pairs", type=int, default=8)
     p.add_argument("--hidden", type=int, default=40)
     p.add_argument("--hopfield-steps", type=int, default=3,
@@ -121,6 +140,10 @@ def main():
     p.add_argument("--plot", type=Path, default=None,
                    help="save a recall curve to this path")
     args = p.parse_args()
+    if args.epochs_ab < 1 or args.epochs_ac < 0:
+        p.error("AB epochs must be positive and AC epochs nonnegative")
+    if args.condition == "interference" and args.epochs_ac < 1:
+        p.error("interference requires at least one AC epoch")
     if args.hopfield_steps < 0:
         p.error("--hopfield-steps must be nonnegative")
     if not 0 <= args.sparsity <= 1:
@@ -134,7 +157,8 @@ def main():
         epochs_ab=args.epochs_ab, epochs_ac=args.epochs_ac,
         with_probes=not args.no_probes, seed=args.seed,
         hopfield_steps=args.hopfield_steps, hidden_target=args.hidden_target,
-        sparsity_weight=args.sparsity_weight)
+        sparsity_weight=args.sparsity_weight, condition=args.condition)
+    print(f"condition={args.condition}; AB recall uses A + context1")
     print(f"{net.k} of {args.hidden} hidden positions retained after settling\n")
     print_history(history, args.every)
     if args.plot:

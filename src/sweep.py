@@ -1,4 +1,4 @@
-"""Compare hidden activity targets with matched AB/AC tasks and random seeds."""
+"""Compare hidden sparsity and learning conditions with matched tasks and seeds."""
 
 import argparse
 import csv
@@ -6,7 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
-from src.abac import run
+from src.abac import CONDITIONS, run
+from src.conditions import summarize_conditions, sweep_conditions
 
 
 METRICS = ("ab_after_ab", "ab_after_ac", "ac_after_ac", "ab_forgetting",
@@ -87,6 +88,8 @@ def parse_target(value):
 def main():
     """Run the sweep, save raw and summary CSV files, and optionally plot."""
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--conditions", choices=CONDITIONS, nargs="+", default=None,
+                        help="compare named protocols, both testing A + context1")
     parser.add_argument("--targets", type=parse_target, nargs="+",
                         default=[None, 0.05, 0.1, 0.2, 0.4])
     parser.add_argument("--seeds", type=int, nargs="+", default=list(range(5)))
@@ -97,32 +100,44 @@ def main():
     parser.add_argument("--epochs-ab", type=int, default=100)
     parser.add_argument("--epochs-ac", type=int, default=100)
     parser.add_argument("--sparsity-weight", type=float, default=1.0)
-    parser.add_argument("--sparsity", type=float, default=1.0,
-                        help="fraction of hidden positions retained after settling")
+    sparsity_options = parser.add_mutually_exclusive_group()
+    sparsity_options.add_argument("--sparsity", type=float, default=1.0,
+                                  help="fraction of hidden positions retained after settling")
+    sparsity_options.add_argument("--sparsities", type=float, nargs="+", default=None,
+                                  help="hard fractions to compare with --conditions")
     parser.add_argument("--no-probes", action="store_true")
     parser.add_argument("--output", type=Path, default=Path("figures/hidden_sparsity.csv"))
     parser.add_argument("--plot", type=Path, default=None)
     args = parser.parse_args()
-    if min(args.epochs_ab, args.epochs_ac, args.pairs, args.hidden) < 1:
-        parser.error("epochs, pairs, and hidden units must be positive")
+    if min(args.epochs_ab, args.pairs, args.hidden) < 1 or args.epochs_ac < 0:
+        parser.error("AB epochs, pairs, and hidden units must be positive; AC epochs nonnegative")
+    if args.epochs_ac == 0 and (args.conditions is None or "interference" in args.conditions):
+        parser.error("interference requires at least one AC epoch")
+    if args.sparsities is not None and args.conditions is None:
+        parser.error("--sparsities requires --conditions baseline and/or interference")
     if min(args.seeds) < 0 or min(args.hopfield_steps) < 0:
         parser.error("seeds and Hopfield steps must be nonnegative")
     if not np.isfinite(args.sparsity_weight) or args.sparsity_weight < 0:
         parser.error("sparsity weight must be finite and nonnegative")
-    if not 0 <= args.sparsity <= 1:
-        parser.error("sparsity must be between 0 and 1")
-    for values in (args.targets, args.seeds, args.hopfield_steps):
+    fractions = args.sparsities if args.sparsities is not None else [args.sparsity]
+    if any(not 0 <= fraction <= 1 for fraction in fractions):
+        parser.error("sparsity fractions must be between 0 and 1")
+    for values in (args.targets, args.seeds, args.hopfield_steps, fractions,
+                   args.conditions or []):
         if len(values) != len(set(values)):
-            parser.error("targets, seeds, and Hopfield step settings must be unique")
+            parser.error("targets, seeds, Hopfield steps, sparsities, and conditions must be unique")
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     rows = []
-    experiments = sweep(
-        targets=args.targets, seeds=args.seeds, hopfield_steps=args.hopfield_steps,
-        n_pairs=args.pairs, n_hidden=args.hidden, lr=args.lr,
-        epochs_ab=args.epochs_ab, epochs_ac=args.epochs_ac,
-        sparsity_weight=args.sparsity_weight, with_probes=not args.no_probes,
-        sparsity=args.sparsity)
+    settings = dict(targets=args.targets, seeds=args.seeds,
+                    hopfield_steps=args.hopfield_steps, n_pairs=args.pairs,
+                    n_hidden=args.hidden, lr=args.lr, epochs_ab=args.epochs_ab,
+                    epochs_ac=args.epochs_ac, sparsity_weight=args.sparsity_weight,
+                    with_probes=not args.no_probes)
+    if args.conditions is None:
+        experiments = sweep(sparsity=args.sparsity, **settings)
+    else:
+        experiments = sweep_conditions(conditions=args.conditions, sparsities=fractions, **settings)
     with args.output.open("w", newline="", encoding="utf-8") as handle:
         writer = None
         for row in experiments:
@@ -132,18 +147,33 @@ def main():
             writer.writerow(row)
             handle.flush()  # Preserve completed experiments if a long sweep stops.
             rows.append(row)
-            print(f"steps={row['hopfield_steps']} target={target_label(row['hidden_target'])} "
-                  f"seed={row['seed']} AB before={row['ab_after_ab']:.3f} "
-                  f"AB final={row['ab_after_ac']:.3f} AC final={row['ac_after_ac']:.3f}",
-                  flush=True)
+            if args.conditions is None:
+                print(f"steps={row['hopfield_steps']} target={target_label(row['hidden_target'])} "
+                      f"seed={row['seed']} AB before={row['ab_after_ab']:.3f} "
+                      f"AB final={row['ab_after_ac']:.3f} AC final={row['ac_after_ac']:.3f}",
+                      flush=True)
+            else:
+                print(f"condition={row['condition']} sparsity={row['sparsity']:g} "
+                      f"steps={row['hopfield_steps']} target={target_label(row['hidden_target'])} "
+                      f"seed={row['seed']} AB recall={row['ab_recall']:.3f}", flush=True)
 
-    summary = summarize(rows)
+    summary = summarize(rows) if args.conditions is None else summarize_conditions(rows)
     summary_path = args.output.with_name(args.output.stem + "_summary.csv")
     with summary_path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(summary[0]))
         writer.writeheader()
         writer.writerows(summary)
     print("\nAcross seeds (recall is mean +/- sample SD):")
+    if args.conditions is not None:
+        for row in summary:
+            print(f"{row['condition']:12s} sparsity={row['sparsity']:g} "
+                  f"steps={row['hopfield_steps']} target={target_label(row['hidden_target'])} "
+                  f"AB recall={row['ab_recall_mean']:.3f} +/- {row['ab_recall_sd']:.3f}")
+        print(f"Saved {args.output} and {summary_path}")
+        if args.plot:
+            from src.sweep_plot import plot_conditions
+            plot_conditions(summary, args.plot)
+        return
     print("steps target   AB after AB     AB after AC     AC after AC     mean hidden")
     for row in summary:
         print(f"{row['hopfield_steps']:5d} {target_label(row['hidden_target']):>6s}   "
