@@ -183,7 +183,11 @@ The 2.5% mean represents one correctly retained AB pair in one seed out of five.
 
 ![Initial hidden sparsity sweep](results/hidden_sparsity.png)
 
-The recorded runs used a locally available Python 3.10.12 and NumPy 1.23.5 fallback. Validation under the project's declared Python 3.11+ remains outstanding. The recorded chart was rendered with R 4.3.1; the Python `--plot` command uses Matplotlib. Generated files in `figures/` are ignored by Git; the files in `results/` preserve this particular experiment.
+The recorded runs used a locally available Python 3.10.12 and NumPy 1.23.5 fallback. The recorded chart was rendered with R 4.3.1; the Python `--plot` command uses Matplotlib. Generated files in `figures/` are ignored by Git; the files in `results/` preserve this particular experiment.
+
+### Hopfield hard and soft sparsity sweeps (November 25, 2026)
+
+A later [Hopfield-only experiment](results/hopfield_sparsity_2026-11-25/README.md) compares five hard k-winner fractions and five soft activity settings across five seeds, for 50 runs. It includes raw results, summaries, plots, environment metadata, and a reproducible runner. All 20 model checks passed under Python 3.12.14 with NumPy 2.3.5 before this experiment.
 
 ## Functions and programmatic use
 

@@ -1,0 +1,63 @@
+{
+  "started_utc": "2026-11-25T22:39:30.209629+00:00",
+  "finished_utc": "2026-11-25T22:42:35.831206+00:00",
+  "elapsed_seconds": 185.62198809999973,
+  "source_commit": "3c679bab86e0a29bada5d7fdf3eedb23a538f701",
+  "python_version": "3.12.14 (main, Aug 25 2026, 14:01:42) [MSC v.1944 64 bit (AMD64)]",
+  "numpy_version": "2.3.5",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "hard_fractions": [
+    0.05,
+    0.1,
+    0.2,
+    0.4,
+    1.0
+  ],
+  "soft_targets": [
+    null,
+    0.05,
+    0.1,
+    0.2,
+    0.4
+  ],
+  "settings": {
+    "hopfield_steps": [
+      3
+    ],
+    "n_pairs": 8,
+    "n_hidden": 40,
+    "lr": 0.2,
+    "epochs_ab": 100,
+    "epochs_ac": 100,
+    "sparsity_weight": 1.0,
+    "with_probes": true
+  },
+  "source_sha256": {
+    "src/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/abac.py": "0022a57d901517ed858f7b357865beffb0938da131b3d208082b0959986a5248",
+    "src/autoencoder.py": "91d6acb2ca315794e2ad58349aada0c68a10020bea768a550dea054fc469e3fb",
+    "src/hopfield.py": "452cecf7da78b0734194e56170b3c5c70c3d2fe7f705568bd5ca52103d108f7d",
+    "src/patterns.py": "f23c2668a64912879c2e3d8ed81ed6dcaf71f7105d23051f359a3fbed6861e63",
+    "src/sparsity.py": "69540b82d9178513b96049de134886b506c07b582aac60957807548746ef1206",
+    "src/sweep.py": "98b48fc240da1c6d1be74dda5923e9e44fea2c07b77067124c062db24992dbca",
+    "src/sweep_plot.py": "27e8556b225da9800a78d3134989c1b5fd248b44bcdf3867c66120d626b1acd7"
+  },
+  "total_runs": 50,
+  "distinct_configurations_and_seeds": 45,
+  "hard_gate_location": "After recurrent settling, before decoding",
+  "plotting": {
+    "backend": "base R",
+    "version": "Rscript (R) version 4.3.1 (2023-06-16)"
+  },
+  "experiment_script_sha256": {
+    "run_sweeps.py": "18e4eb32a9aaa292cc5faac861ad637e3aa685ab46ae1c360cd3c9d612b2dae1",
+    "plot_results.R": "19ad82077172caf84703401547a673c6f81acb300aff37a236820dd4cf03b3f2"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "hard_runs": 25,
+  "soft_runs": 25,
+  "distinct_configurations_and_seeds": 45,
+  "matched_dense_control_seeds": 5,
+  "checks": [
+    "complete run grid",
+    "finite and bounded metrics",
+    "hard retained counts",
+    "forgetting calculation",
+    "hard activity upper bound",
+    "identical dense controls"
+  ],
+  "saved_csv_summaries_recomputed_independently": true,
+  "model_test_suite": {
+    "passed": 20,
+    "failed": 0,
+    "python": "3.12.14",
+    "numpy": "2.3.5"
+  }
+}
