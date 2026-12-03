@@ -1,0 +1,64 @@
+{
+  "grid": {
+    "passed": true,
+    "complete": true,
+    "runs": 200,
+    "configurations": 20,
+    "seeds_per_configuration": 10,
+    "checks": [
+      "complete unique grid",
+      "fixed training protocol",
+      "finite bounded metrics",
+      "retained counts",
+      "forgetting identity",
+      "activity bounds",
+      "recall increments"
+    ]
+  },
+  "summaries": {
+    "passed": true,
+    "configurations": 20,
+    "metrics_per_configuration": 6
+  },
+  "reference": {
+    "passed": true,
+    "identical_model_source": true,
+    "identical_runtime": true,
+    "reproduced_original_networks": [
+      {
+        "n_hidden": 40,
+        "k_active": 1,
+        "steps": 0,
+        "seed": 0,
+        "max_absolute_metric_difference": 0.0
+      },
+      {
+        "n_hidden": 40,
+        "k_active": 8,
+        "steps": 0,
+        "seed": 0,
+        "max_absolute_metric_difference": 0.0
+      },
+      {
+        "n_hidden": 40,
+        "k_active": 8,
+        "steps": 3,
+        "seed": 0,
+        "max_absolute_metric_difference": 0.0
+      }
+    ]
+  },
+  "model": {
+    "passed": true,
+    "tests": 20,
+    "failures": 0,
+    "errors": 0,
+    "scope": [
+      "numerical gradients",
+      "Hopfield dynamics",
+      "feedforward equivalence",
+      "hard gate",
+      "sweep statistics and CLI"
+    ]
+  }
+}

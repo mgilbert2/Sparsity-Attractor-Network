@@ -1,0 +1,21 @@
+test_activity_uses_ab_probes_at_each_conditions_endpoint (condition_checks_compatible_syntax.ConditionTests)
+Hidden activity must be measured before AC for baseline and after for interference. ... ok
+test_baseline_never_trains_ac (condition_checks_compatible_syntax.ConditionTests)
+A baseline run must stop at the AB endpoint even when AC epochs are set. ... ok
+test_baseline_only_cli_accepts_zero_ac_epochs (condition_checks_compatible_syntax.ConditionTests)
+A baseline-only sweep must run without requiring a fictitious AC phase. ... ok
+test_cli_saves_condition_grid_and_actual_training_epochs (condition_checks_compatible_syntax.ConditionTests)
+The CLI must save labeled rows and separate summaries for the full grid. ... ok
+test_interference_starts_ac_from_identical_baseline_weights (condition_checks_compatible_syntax.ConditionTests)
+Matched conditions must share the complete trained AB state and cues. ... ok
+test_invalid_conditions_and_missing_interference_training (condition_checks_compatible_syntax.ConditionTests)
+Reject unknown or repeated protocols and interference without AC learning. ... ok
+test_named_recall_matches_existing_sweep_endpoints (condition_checks_compatible_syntax.ConditionTests)
+Named scores must reproduce AB-before-AC and AB-after-AC results. ... ok
+test_summary_separates_conditions_fractions_and_targets (condition_checks_compatible_syntax.ConditionTests)
+Distinct conditions and sparsity settings must never be pooled across seeds. ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.083s
+
+OK

@@ -1,0 +1,10 @@
+{
+  "model_checks_passed": 13,
+  "sparsity_checks_passed": 4,
+  "sweep_checks_passed": 3,
+  "condition_checks_run": 8,
+  "condition_checks_passed": 8,
+  "passed": true,
+  "python_version": "3.10.12 (main, Jun 21 2023, 08:36:07) [MSC v.1928 64 bit (AMD64)]",
+  "condition_test_compatibility": "Two starred tuple subscripts rewritten as tuple concatenation in memory for Python 3.10; test logic and repository files unchanged."
+}

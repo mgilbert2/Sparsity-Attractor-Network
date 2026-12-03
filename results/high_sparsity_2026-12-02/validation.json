@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "runs": 240,
+  "configurations": 24,
+  "seeds_per_configuration": 10,
+  "checks": [
+    "complete unique grid",
+    "finite bounded metrics",
+    "retained counts",
+    "forgetting identity",
+    "activity bounds",
+    "recall increments"
+  ]
+}

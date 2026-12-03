@@ -222,6 +222,14 @@ The recorded runs used a locally available Python 3.10.12 and NumPy 1.23.5 fallb
 
 A later [Hopfield-only experiment](results/hopfield_sparsity_2026-11-25/README.md) compares five hard k-winner fractions and five soft activity settings across five seeds, for 50 runs. It includes raw results, summaries, plots, environment metadata, and a reproducible runner. All 20 model checks passed under Python 3.12.14 with NumPy 2.3.5 before this experiment.
 
+### Very sparse readouts and longer settling (December 2, 2026)
+
+The [higher-sparsity experiment](results/high_sparsity_2026-12-02/README.md) retains 1, 2, 3, 4, 8, or all 40 hidden positions and compares 0, 3, 6, and 10 recurrent sweeps across 10 matched seeds, for 240 networks. One retained position zeroes 97.5% of the readout. The results include initial AB learning, AB retention after AC, AC learning, seed variability, plots, and a reproducible runner. The hard gate remains after recurrent settling.
+
+### Extreme readout sparsity (December 2, 2026)
+
+The [wider-layer follow-up](results/extreme_sparsity_2026-12-02/README.md) trains 200 fresh networks with 80 or 200 hidden neurons, reaching 99.5% zeroed positions. The highest mean AB retention was 52.5% for the feedforward model retaining 8/200 positions; the matched three-sweep Hopfield model retained none. One-winner settings impaired acquisition. The results include original and follow-up plots, raw runs, validation, and a reproducible runner.
+
 ## Functions and programmatic use
 
 | Module | Main functions and classes |

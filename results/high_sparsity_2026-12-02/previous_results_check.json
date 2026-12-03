@@ -1,0 +1,7 @@
+{
+  "passed": true,
+  "matched_runs": 20,
+  "metrics_per_run": 6,
+  "absolute_tolerance": 1e-10,
+  "reference": "results/hopfield_sparsity_2026-11-25/hard_raw.csv"
+}

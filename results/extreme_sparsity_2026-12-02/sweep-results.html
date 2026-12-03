@@ -1,0 +1,668 @@
+<section id="sparsity-sweep-explorer" data-viz-composition>
+  <div class="viz-controls">
+    <label class="form-label" for="sweep-width">Hidden layer
+      <select class="form-select" id="sweep-width" disabled>
+        <option value="40">40 neurons — original sweep</option>
+        <option value="80">80 neurons — new retest</option>
+        <option value="200">200 neurons — new retest</option>
+      </select>
+    </label>
+    <label class="form-label" for="sweep-metric">Recall measure
+      <select class="form-select" id="sweep-metric" disabled>
+        <option value="ab_after_ac">AB retained after learning AC</option>
+        <option value="ab_after_ab">AB learned before AC</option>
+        <option value="ac_after_ac">AC learned after AC</option>
+      </select>
+    </label>
+  </div>
+  <div data-viz-container aria-live="polite"></div>
+  <script type="application/json" data-viz-chart data-key="40:ab_after_ac">
+    {
+  "id": "abac-sweep-results",
+  "title": "AB memory retained after learning AC",
+  "description": "40 hidden neurons; mean across 10 matched seeds. The gate follows settling. Changing width also changes capacity.",
+  "height": 320,
+  "spec": {
+    "type": "line",
+    "x": "Readout sparsity",
+    "y": [
+      "Feedforward (0 sweeps)",
+      "Hopfield (3 sweeps)",
+      "Hopfield (6 sweeps)",
+      "Hopfield (10 sweeps)"
+    ],
+    "xLabel": "Positions zeroed (winners kept); tested settings equally spaced",
+    "yLabel": "Recall",
+    "yDomain": [
+      0,
+      1
+    ],
+    "showLegend": true,
+    "valueFormat": {
+      "style": "percent",
+      "maximumFractionDigits": 2
+    }
+  },
+  "columns": [
+    "Readout sparsity",
+    "Feedforward (0 sweeps)",
+    "Hopfield (3 sweeps)",
+    "Hopfield (6 sweeps)",
+    "Hopfield (10 sweeps)"
+  ],
+  "rows": [
+    [
+      "0% (k=40)",
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      "80% (k=8)",
+      0.4,
+      0.0,
+      0.0125,
+      0.0
+    ],
+    [
+      "90% (k=4)",
+      0.2,
+      0.0375,
+      0.0125,
+      0.0125
+    ],
+    [
+      "92.5% (k=3)",
+      0.1875,
+      0.0125,
+      0.05,
+      0.05
+    ],
+    [
+      "95% (k=2)",
+      0.15,
+      0.0375,
+      0.0375,
+      0.0375
+    ],
+    [
+      "97.5% (k=1)",
+      0.1875,
+      0.1,
+      0.125,
+      0.125
+    ]
+  ]
+}
+  </script>
+  <script type="application/json" data-viz-chart data-key="40:ab_after_ab">
+    {
+  "id": "abac-sweep-results",
+  "title": "AB learned before switching to AC",
+  "description": "40 hidden neurons; mean across 10 matched seeds. The gate follows settling. Changing width also changes capacity.",
+  "height": 320,
+  "spec": {
+    "type": "line",
+    "x": "Readout sparsity",
+    "y": [
+      "Feedforward (0 sweeps)",
+      "Hopfield (3 sweeps)",
+      "Hopfield (6 sweeps)",
+      "Hopfield (10 sweeps)"
+    ],
+    "xLabel": "Positions zeroed (winners kept); tested settings equally spaced",
+    "yLabel": "Recall",
+    "yDomain": [
+      0,
+      1
+    ],
+    "showLegend": true,
+    "valueFormat": {
+      "style": "percent",
+      "maximumFractionDigits": 2
+    }
+  },
+  "columns": [
+    "Readout sparsity",
+    "Feedforward (0 sweeps)",
+    "Hopfield (3 sweeps)",
+    "Hopfield (6 sweeps)",
+    "Hopfield (10 sweeps)"
+  ],
+  "rows": [
+    [
+      "0% (k=40)",
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    [
+      "80% (k=8)",
+      1.0,
+      0.9875,
+      1.0,
+      1.0
+    ],
+    [
+      "90% (k=4)",
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    [
+      "92.5% (k=3)",
+      0.9875,
+      1.0,
+      1.0,
+      1.0
+    ],
+    [
+      "95% (k=2)",
+      0.9625,
+      0.9875,
+      0.975,
+      0.975
+    ],
+    [
+      "97.5% (k=1)",
+      0.5625,
+      0.45,
+      0.475,
+      0.475
+    ]
+  ]
+}
+  </script>
+  <script type="application/json" data-viz-chart data-key="40:ac_after_ac">
+    {
+  "id": "abac-sweep-results",
+  "title": "AC learned after the second training phase",
+  "description": "40 hidden neurons; mean across 10 matched seeds. The gate follows settling. Changing width also changes capacity.",
+  "height": 320,
+  "spec": {
+    "type": "line",
+    "x": "Readout sparsity",
+    "y": [
+      "Feedforward (0 sweeps)",
+      "Hopfield (3 sweeps)",
+      "Hopfield (6 sweeps)",
+      "Hopfield (10 sweeps)"
+    ],
+    "xLabel": "Positions zeroed (winners kept); tested settings equally spaced",
+    "yLabel": "Recall",
+    "yDomain": [
+      0,
+      1
+    ],
+    "showLegend": true,
+    "valueFormat": {
+      "style": "percent",
+      "maximumFractionDigits": 2
+    }
+  },
+  "columns": [
+    "Readout sparsity",
+    "Feedforward (0 sweeps)",
+    "Hopfield (3 sweeps)",
+    "Hopfield (6 sweeps)",
+    "Hopfield (10 sweeps)"
+  ],
+  "rows": [
+    [
+      "0% (k=40)",
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    [
+      "80% (k=8)",
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    [
+      "90% (k=4)",
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    [
+      "92.5% (k=3)",
+      0.9875,
+      0.9375,
+      0.9625,
+      0.9625
+    ],
+    [
+      "95% (k=2)",
+      0.9625,
+      0.925,
+      0.925,
+      0.925
+    ],
+    [
+      "97.5% (k=1)",
+      0.525,
+      0.4875,
+      0.4375,
+      0.4375
+    ]
+  ]
+}
+  </script>
+  <script type="application/json" data-viz-chart data-key="80:ab_after_ac">
+    {
+  "id": "abac-sweep-results",
+  "title": "AB memory retained after learning AC",
+  "description": "80 hidden neurons; mean across 10 matched seeds. The gate follows settling. Changing width also changes capacity.",
+  "height": 320,
+  "spec": {
+    "type": "line",
+    "x": "Readout sparsity",
+    "y": [
+      "Feedforward (0 sweeps)",
+      "Hopfield (3 sweeps)"
+    ],
+    "xLabel": "Positions zeroed (winners kept); tested settings equally spaced",
+    "yLabel": "Recall",
+    "yDomain": [
+      0,
+      1
+    ],
+    "showLegend": true,
+    "valueFormat": {
+      "style": "percent",
+      "maximumFractionDigits": 2
+    }
+  },
+  "columns": [
+    "Readout sparsity",
+    "Feedforward (0 sweeps)",
+    "Hopfield (3 sweeps)"
+  ],
+  "rows": [
+    [
+      "80% (k=16)",
+      0.45,
+      0.0
+    ],
+    [
+      "90% (k=8)",
+      0.5,
+      0.0
+    ],
+    [
+      "95% (k=4)",
+      0.2375,
+      0.0
+    ],
+    [
+      "97.5% (k=2)",
+      0.175,
+      0.0125
+    ],
+    [
+      "98.75% (k=1)",
+      0.2,
+      0.0125
+    ]
+  ]
+}
+  </script>
+  <script type="application/json" data-viz-chart data-key="80:ab_after_ab">
+    {
+  "id": "abac-sweep-results",
+  "title": "AB learned before switching to AC",
+  "description": "80 hidden neurons; mean across 10 matched seeds. The gate follows settling. Changing width also changes capacity.",
+  "height": 320,
+  "spec": {
+    "type": "line",
+    "x": "Readout sparsity",
+    "y": [
+      "Feedforward (0 sweeps)",
+      "Hopfield (3 sweeps)"
+    ],
+    "xLabel": "Positions zeroed (winners kept); tested settings equally spaced",
+    "yLabel": "Recall",
+    "yDomain": [
+      0,
+      1
+    ],
+    "showLegend": true,
+    "valueFormat": {
+      "style": "percent",
+      "maximumFractionDigits": 2
+    }
+  },
+  "columns": [
+    "Readout sparsity",
+    "Feedforward (0 sweeps)",
+    "Hopfield (3 sweeps)"
+  ],
+  "rows": [
+    [
+      "80% (k=16)",
+      1.0,
+      1.0
+    ],
+    [
+      "90% (k=8)",
+      1.0,
+      1.0
+    ],
+    [
+      "95% (k=4)",
+      1.0,
+      1.0
+    ],
+    [
+      "97.5% (k=2)",
+      0.975,
+      0.9875
+    ],
+    [
+      "98.75% (k=1)",
+      0.5375,
+      0.5
+    ]
+  ]
+}
+  </script>
+  <script type="application/json" data-viz-chart data-key="80:ac_after_ac">
+    {
+  "id": "abac-sweep-results",
+  "title": "AC learned after the second training phase",
+  "description": "80 hidden neurons; mean across 10 matched seeds. The gate follows settling. Changing width also changes capacity.",
+  "height": 320,
+  "spec": {
+    "type": "line",
+    "x": "Readout sparsity",
+    "y": [
+      "Feedforward (0 sweeps)",
+      "Hopfield (3 sweeps)"
+    ],
+    "xLabel": "Positions zeroed (winners kept); tested settings equally spaced",
+    "yLabel": "Recall",
+    "yDomain": [
+      0,
+      1
+    ],
+    "showLegend": true,
+    "valueFormat": {
+      "style": "percent",
+      "maximumFractionDigits": 2
+    }
+  },
+  "columns": [
+    "Readout sparsity",
+    "Feedforward (0 sweeps)",
+    "Hopfield (3 sweeps)"
+  ],
+  "rows": [
+    [
+      "80% (k=16)",
+      1.0,
+      1.0
+    ],
+    [
+      "90% (k=8)",
+      1.0,
+      1.0
+    ],
+    [
+      "95% (k=4)",
+      1.0,
+      0.975
+    ],
+    [
+      "97.5% (k=2)",
+      0.9,
+      0.9375
+    ],
+    [
+      "98.75% (k=1)",
+      0.575,
+      0.5625
+    ]
+  ]
+}
+  </script>
+  <script type="application/json" data-viz-chart data-key="200:ab_after_ac">
+    {
+  "id": "abac-sweep-results",
+  "title": "AB memory retained after learning AC",
+  "description": "200 hidden neurons; mean across 10 matched seeds. The gate follows settling. Changing width also changes capacity.",
+  "height": 320,
+  "spec": {
+    "type": "line",
+    "x": "Readout sparsity",
+    "y": [
+      "Feedforward (0 sweeps)",
+      "Hopfield (3 sweeps)"
+    ],
+    "xLabel": "Positions zeroed (winners kept); tested settings equally spaced",
+    "yLabel": "Recall",
+    "yDomain": [
+      0,
+      1
+    ],
+    "showLegend": true,
+    "valueFormat": {
+      "style": "percent",
+      "maximumFractionDigits": 2
+    }
+  },
+  "columns": [
+    "Readout sparsity",
+    "Feedforward (0 sweeps)",
+    "Hopfield (3 sweeps)"
+  ],
+  "rows": [
+    [
+      "80% (k=40)",
+      0.3875,
+      0.0
+    ],
+    [
+      "96% (k=8)",
+      0.525,
+      0.0
+    ],
+    [
+      "98% (k=4)",
+      0.2125,
+      0.0
+    ],
+    [
+      "99% (k=2)",
+      0.1875,
+      0.0
+    ],
+    [
+      "99.5% (k=1)",
+      0.2,
+      0.0
+    ]
+  ]
+}
+  </script>
+  <script type="application/json" data-viz-chart data-key="200:ab_after_ab">
+    {
+  "id": "abac-sweep-results",
+  "title": "AB learned before switching to AC",
+  "description": "200 hidden neurons; mean across 10 matched seeds. The gate follows settling. Changing width also changes capacity.",
+  "height": 320,
+  "spec": {
+    "type": "line",
+    "x": "Readout sparsity",
+    "y": [
+      "Feedforward (0 sweeps)",
+      "Hopfield (3 sweeps)"
+    ],
+    "xLabel": "Positions zeroed (winners kept); tested settings equally spaced",
+    "yLabel": "Recall",
+    "yDomain": [
+      0,
+      1
+    ],
+    "showLegend": true,
+    "valueFormat": {
+      "style": "percent",
+      "maximumFractionDigits": 2
+    }
+  },
+  "columns": [
+    "Readout sparsity",
+    "Feedforward (0 sweeps)",
+    "Hopfield (3 sweeps)"
+  ],
+  "rows": [
+    [
+      "80% (k=40)",
+      1.0,
+      1.0
+    ],
+    [
+      "96% (k=8)",
+      1.0,
+      1.0
+    ],
+    [
+      "98% (k=4)",
+      1.0,
+      1.0
+    ],
+    [
+      "99% (k=2)",
+      0.975,
+      0.9375
+    ],
+    [
+      "99.5% (k=1)",
+      0.6125,
+      0.45
+    ]
+  ]
+}
+  </script>
+  <script type="application/json" data-viz-chart data-key="200:ac_after_ac">
+    {
+  "id": "abac-sweep-results",
+  "title": "AC learned after the second training phase",
+  "description": "200 hidden neurons; mean across 10 matched seeds. The gate follows settling. Changing width also changes capacity.",
+  "height": 320,
+  "spec": {
+    "type": "line",
+    "x": "Readout sparsity",
+    "y": [
+      "Feedforward (0 sweeps)",
+      "Hopfield (3 sweeps)"
+    ],
+    "xLabel": "Positions zeroed (winners kept); tested settings equally spaced",
+    "yLabel": "Recall",
+    "yDomain": [
+      0,
+      1
+    ],
+    "showLegend": true,
+    "valueFormat": {
+      "style": "percent",
+      "maximumFractionDigits": 2
+    }
+  },
+  "columns": [
+    "Readout sparsity",
+    "Feedforward (0 sweeps)",
+    "Hopfield (3 sweeps)"
+  ],
+  "rows": [
+    [
+      "80% (k=40)",
+      1.0,
+      1.0
+    ],
+    [
+      "96% (k=8)",
+      1.0,
+      1.0
+    ],
+    [
+      "98% (k=4)",
+      1.0,
+      1.0
+    ],
+    [
+      "99% (k=2)",
+      0.95,
+      0.9
+    ],
+    [
+      "99.5% (k=1)",
+      0.5625,
+      0.4875
+    ]
+  ]
+}
+  </script>
+</section>
+<script type="module">
+  import { mountChart } from "https://persistent.oaistatic.com/plugins/visualize/charts/1.2.3/element.js";
+
+  const root = document.getElementById("sparsity-sweep-explorer");
+  const widthControl = root.querySelector("#sweep-width");
+  const metricControl = root.querySelector("#sweep-metric");
+  const configurations = new Map(
+    Array.from(root.querySelectorAll("[data-viz-chart]"), element => [
+      element.dataset.key, JSON.parse(element.textContent)
+    ])
+  );
+  const defaultState = { version: 1, width: "40", metric: "ab_after_ac" };
+  let state = { ...defaultState };
+
+  // Restore only selections represented by complete, validated chart configs.
+  function restore(snapshot) {
+    const saved = snapshot?.modelContent;
+    if (saved?.version === 1 && configurations.has(`${saved.width}:${saved.metric}`)) {
+      state = { version: 1, width: String(saved.width), metric: saved.metric };
+    }
+  }
+  restore(window.openai?.widgetState);
+  widthControl.value = state.width;
+  metricControl.value = state.metric;
+  const chart = mountChart(
+    root.querySelector("[data-viz-container]"),
+    configurations.get(`${state.width}:${state.metric}`)
+  );
+
+  // Replace the full config so series, labels, and scales update together.
+  function render() {
+    widthControl.value = state.width;
+    metricControl.value = state.metric;
+    chart.config = configurations.get(`${state.width}:${state.metric}`);
+  }
+
+  function selectState() {
+    state = { version: 1, width: widthControl.value, metric: metricControl.value };
+    render();
+    if (window.openai?.setWidgetState) {
+      window.openai.setWidgetState({ modelContent: { ...state }, privateContent: null }).catch(() => {});
+    }
+  }
+  widthControl.addEventListener("change", selectState);
+  metricControl.addEventListener("change", selectState);
+  window.addEventListener("openai:set_globals", event => {
+    const snapshot = event.detail?.globals?.widgetState;
+    if (snapshot) {
+      restore(snapshot);
+      render();
+    }
+  });
+  widthControl.disabled = false;
+  metricControl.disabled = false;
+</script>

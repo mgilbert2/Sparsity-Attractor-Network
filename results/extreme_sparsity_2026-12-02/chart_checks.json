@@ -1,0 +1,25 @@
+{
+  "status": "passed",
+  "chartPayloads": "checked",
+  "charts": 9,
+  "scripts": 1,
+  "checks": [
+    "static-payload",
+    "literal-imports",
+    "javascript-syntax",
+    "static-dom-dereferences"
+  ],
+  "coverage": {
+    "staticCharts": 9,
+    "stateFiles": 0,
+    "stateCharts": 0,
+    "standardImports": 1,
+    "literalImports": 1,
+    "dynamicImports": 0,
+    "externalScripts": 0
+  },
+  "rendering": "not-checked",
+  "dynamicUpdates": "not-checked",
+  "control_states_checked": 9,
+  "saved_state_checks": "valid restored, invalid ignored, restoration does not save"
+}

@@ -1,0 +1,100 @@
+{
+  "source_sha256": {
+    "src/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/abac.py": "82bb29618aaf5e14cdd30cf84df3f2bb7ad71f4f490b20caaa300eb76dc61bc7",
+    "src/autoencoder.py": "91d6acb2ca315794e2ad58349aada0c68a10020bea768a550dea054fc469e3fb",
+    "src/conditions.py": "e75e16d7902a50a2346ddb78cd62061ccc8dead4940c7fc25000134be427ebad",
+    "src/hopfield.py": "452cecf7da78b0734194e56170b3c5c70c3d2fe7f705568bd5ca52103d108f7d",
+    "src/patterns.py": "f23c2668a64912879c2e3d8ed81ed6dcaf71f7105d23051f359a3fbed6861e63",
+    "src/sparsity.py": "69540b82d9178513b96049de134886b506c07b582aac60957807548746ef1206",
+    "src/sweep.py": "0996d3fa51c4b3ae82dca827defb6d672472312429434a7f470fb4cf3feccc50",
+    "src/sweep_plot.py": "c09a50876651ab2836d73071308e83a7814251f72b954fea38268d1a941774c1"
+  },
+  "design": {
+    "widths": [
+      80,
+      200
+    ],
+    "steps": [
+      0,
+      3
+    ],
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "settings": {
+      "n_pairs": 8,
+      "lr": 0.2,
+      "epochs_ab": 100,
+      "epochs_ac": 100,
+      "with_probes": true,
+      "sparsity_weight": 1.0
+    },
+    "active_counts": {
+      "80": [
+        1,
+        2,
+        4,
+        8,
+        16
+      ],
+      "200": [
+        1,
+        2,
+        4,
+        8,
+        40
+      ]
+    }
+  },
+  "runner_sha256": "19989b614e3c8ef7aeae257b3f07f8faaff84ce066a9f8920d897ce604b976b5",
+  "python_version": "3.10.12 (main, Jun 21 2023, 08:36:07) [MSC v.1928 64 bit (AMD64)]",
+  "numpy_version": "1.23.5",
+  "source_commit": "94fbc601eca3ff184221677d45638aa9d814a020",
+  "started_utc": "2026-12-03T06:57:41.705522+00:00",
+  "python_executable": "C:\\Program Files\\Blender Foundation\\Blender 3.6\\3.6\\python\\bin\\python.exe",
+  "platform": "Windows-10-10.0.26200-SP0",
+  "gate_location": "After settling, before decoding",
+  "workers": 4,
+  "reference_experiment": "results/high_sparsity_2026-12-02",
+  "finished_utc": "2026-12-03T07:03:24.129929+00:00",
+  "total_runs": 200,
+  "elapsed_seconds_this_invocation": 342.41454439994413,
+  "plotting": {
+    "backend": "base R",
+    "version": "4.3.1",
+    "formats": [
+      "png",
+      "svg"
+    ]
+  },
+  "artifact_sha256": {
+    "chart_checks.json": "785105cbcc35f0254c24925ae05a5191d55224b12647e15d339dbabceb83e9fc",
+    "check_results.py": "bbca012f1f3877cfc16ed58ac5879bbc9c50a05ba1aa6f5900613aaf775e5323",
+    "checks.json": "bf0f7b428f19ef13a3b245b86a786f4b918ce1ffe28445cc74f278ab6ec6401f",
+    "learning_and_retention.png": "0051baa943de54d776324748420adbe29f81e66a8287f12a3b20a03942baf05f",
+    "learning_and_retention.svg": "450788f908fe28fe0f79af16ce2455a6113d0b04ba52edf42ca67229738412b2",
+    "model_checks.log": "d30f781049e86246989ce7844a4eebf58feaab5956f78f59902f559278416294",
+    "original_sweep.png": "714a7d114af6ed1c90f24f70594dac7e2c24ed1667dbe6eaf599bdab3f843c80",
+    "original_sweep.svg": "925ede4163fb8c399fc1ce833872f6cc9cb7439018cb9d00931c79423aca1dc9",
+    "plot_results.R": "bf0cb3a5dcbda84592e9bbc0745ea6f7aba843e5d6cb680c393186e85556a76f",
+    "raw.csv": "e839f71da21c6b8d6a346662af076a165c46993fe0299537843c454f0c1fb0ec",
+    "README.md": "7732f2fbdc2a51ceb8cb14aaa5f3b3ba2132cb5599dc1afe94ae2764f9015bdc",
+    "retention_by_width.png": "ca317ff2f1d7a1d47883b1bdac4c43e2a00084af10e1d68e65c706519d9120d5",
+    "retention_by_width.svg": "3644d0fe27cf838e5dc8349b944f35a61352c95118468e270ca4c741d77153bc",
+    "run.log": "bbc9af87304a815c16dd959b08d7daf292db747c8f761b6514e3e843be3fd4e5",
+    "run_sweep.py": "19989b614e3c8ef7aeae257b3f07f8faaff84ce066a9f8920d897ce604b976b5",
+    "summary.csv": "da08b1e123eda177fea1e87215bba4d5ee33f41b59e975e52d895305fd019515",
+    "sweep-results.html": "5a399e9d7c78a20c92f3cbde248979f54b64c960221a81a85e8aa580565439f4",
+    "validation.json": "9ba70e7601b4f641011d975a0fd51bdc903dae005e0cb4b53910380544e2a152"
+  }
+}
