@@ -52,6 +52,7 @@ The recurrent updates themselves use the full continuous state. The hard readout
 | `just pure` | Train on complete patterns only, without blank-slot probes. |
 | `just task` | Print the generated patterns. |
 | `just sweep` | Compare hidden activity targets, or named Baseline/Interference conditions. |
+| `just replot` | Redraw plots from saved summary CSVs, e.g. `just replot figures/*_summary.csv`. |
 | `just test` | Run the numerical and experiment checks. |
 
 The hidden layer uses 3 recurrent sweeps by default. For example, `just run --hopfield-steps 5` uses 5 sweeps, and `just run --hopfield-steps 0` reproduces the original feedforward autoencoder. `--hidden` still controls the number of hidden neurons. `--no-probes` controls training examples and works with either setting.
@@ -147,7 +148,7 @@ just sweep --hopfield-steps 3 --no-probes --output figures/no_probes.csv --plot 
 
 This compares the five default activity settings across five seeds, for 25 runs. Recall is still tested with blank-slot probes.
 
-Each sweep writes the requested raw CSV and a matching `_summary.csv`; for example, `figures/soft_sparsity.csv` produces `figures/soft_sparsity_summary.csv`. Adding `--plot` also saves a chart. Reusing an output path replaces its previous files. Generated files in `figures/` are ignored by Git.
+Each sweep writes the requested raw CSV and a matching `_summary.csv`; for example, `figures/soft_sparsity.csv` produces `figures/soft_sparsity_summary.csv`. Adding `--plot` also saves a chart. To plot later without rerunning, use `just replot figures/soft_sparsity_summary.csv`, which saves `figures/soft_sparsity.png`. Reusing an output path replaces its previous files. Generated files in `figures/` are ignored by Git.
 
 ### Options and controls
 
@@ -242,6 +243,7 @@ The [wider-layer follow-up](results/extreme_sparsity_2026-12-02/README.md) train
 | [src/sweep.py](src/sweep.py) | `sweep()` yields one result dictionary per setting and seed. `summarize()` computes grouped means and sample standard deviations. |
 | [src/conditions.py](src/conditions.py) | `sweep_conditions()` compares named protocols with matched seeds and the same AB recall probes. `summarize_conditions()` groups by condition and training configuration. |
 | [src/sweep_plot.py](src/sweep_plot.py) | `plot_summary()` saves the four-panel comparison from a sweep summary. |
+| [src/replot.py](src/replot.py) | `read_summary()` loads a saved summary CSV so either plot can be redrawn. |
 
 For example, inspect a trained network's hidden state and recall:
 

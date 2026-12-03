@@ -7,6 +7,7 @@ default:
     @echo "just pure   Train on full patterns only"
     @echo "just task   Print the AB and AC patterns"
     @echo "just sweep  Compare sparsity and learning conditions across seeds"
+    @echo "just replot Redraw plots from sweep summary CSVs"
     @echo "just test   Check model gradients and experiment outputs"
 
 run *args:
@@ -23,6 +24,9 @@ task:
 
 sweep *args:
     uv run python -m src.sweep {{args}}
+
+replot *csvs:
+    uv run python -m src.replot {{csvs}}
 
 test:
     uv run python -m unittest discover -s tests -v
