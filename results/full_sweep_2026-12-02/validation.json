@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "complete": true,
+  "runs": 5400,
+  "configurations": 180,
+  "seeds_per_configuration": 30,
+  "checks": [
+    "complete unique grid",
+    "fixed training protocol",
+    "finite bounded metrics",
+    "retained counts",
+    "forgetting identity",
+    "activity bounds",
+    "recall increments"
+  ]
+}

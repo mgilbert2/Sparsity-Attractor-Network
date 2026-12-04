@@ -1,0 +1,45 @@
+test_abac_training_and_batched_recall (test_model.AutoencoderTests)
+Exercise both training phases and batched probes with recurrent weights. ... ok
+test_activity_target_lowers_hidden_activity (test_model.AutoencoderTests)
+Training with a low target must change measured hidden activity. ... ok
+test_all_training_gradients (test_model.AutoencoderTests)
+Compare encoder, decoder, and symmetric recurrent updates to differences. ... ok
+test_kwta_training_gradients (test_model.AutoencoderTests)
+Gradients through the k-winner readout must match finite differences. ... ok
+test_kwta_with_activity_penalty_gradients (test_model.AutoencoderTests)
+Hard gating and the soft activity objective must compose correctly. ... ok
+test_population_penalty_gradient (test_model.AutoencoderTests)
+Check the activity objective independently, including batched patterns. ... ok
+test_sparse_training_gradients (test_model.AutoencoderTests)
+The hidden activity penalty must backpropagate through every connection. ... ok
+test_zero_steps_matches_kwta_model (test_model.AutoencoderTests)
+Disabling recurrence must preserve the remote k-winner model's rules. ... ok
+test_zero_steps_matches_original_model (test_model.AutoencoderTests)
+Disabling recurrence must preserve the old forward and training rules. ... ok
+test_batched_forward_and_drive_gradient (test_model.HopfieldTests)
+Batch rows must settle independently and have correct derivatives. ... ok
+test_each_update_lowers_energy (test_model.HopfieldTests)
+Asynchronous updates must lower the continuous Hopfield energy. ... ok
+test_extreme_drives_are_finite (test_model.HopfieldTests)
+Saturated sigmoid activations must not cause overflow warnings. ... ok
+test_invalid_steps (test_model.HopfieldTests)
+Reject sweep counts that cannot describe a fixed number of sweeps. ... ok
+test_counts_and_invalid_controls (test_sparsity.SparsityTests)
+Retained counts must stay valid, including fractions near zero. ... ok
+test_gate_applies_after_settling (test_sparsity.SparsityTests)
+The decoder must receive k winners while recurrent states stay continuous. ... ok
+test_sweep_records_hard_sparsity_and_gated_activity (test_sparsity.SparsityTests)
+Experiment metadata and activity must describe the code used for recall. ... ok
+test_winners_and_mask_for_vectors_and_batches (test_sparsity.SparsityTests)
+Retain the largest activations independently in each pattern. ... ok
+test_cli_saves_raw_and_summary_results (test_sweep.SweepTests)
+A small sweep must save one raw row and one summary per setting. ... ok
+test_summary_uses_sample_standard_deviation (test_sweep.SweepTests)
+Summary means and deviations must agree with a hand-calculated example. ... ok
+test_zero_weight_preserves_matched_control (test_sweep.SweepTests)
+Changing only an inactive target must preserve tasks and training. ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 1.055s
+
+OK

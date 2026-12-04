@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "tests": 20,
+  "failures": 0,
+  "errors": 0,
+  "source_sha256": {
+    "src/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/abac.py": "82bb29618aaf5e14cdd30cf84df3f2bb7ad71f4f490b20caaa300eb76dc61bc7",
+    "src/autoencoder.py": "91d6acb2ca315794e2ad58349aada0c68a10020bea768a550dea054fc469e3fb",
+    "src/conditions.py": "e75e16d7902a50a2346ddb78cd62061ccc8dead4940c7fc25000134be427ebad",
+    "src/hopfield.py": "452cecf7da78b0734194e56170b3c5c70c3d2fe7f705568bd5ca52103d108f7d",
+    "src/patterns.py": "f23c2668a64912879c2e3d8ed81ed6dcaf71f7105d23051f359a3fbed6861e63",
+    "src/sparsity.py": "69540b82d9178513b96049de134886b506c07b582aac60957807548746ef1206",
+    "src/sweep.py": "0996d3fa51c4b3ae82dca827defb6d672472312429434a7f470fb4cf3feccc50",
+    "src/sweep_plot.py": "c09a50876651ab2836d73071308e83a7814251f72b954fea38268d1a941774c1"
+  },
+  "design_checked_runs": 5400,
+  "design_checked_settings": 180
+}

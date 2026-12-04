@@ -231,6 +231,10 @@ The [higher-sparsity experiment](results/high_sparsity_2026-12-02/README.md) ret
 
 The [wider-layer follow-up](results/extreme_sparsity_2026-12-02/README.md) trains 200 fresh networks with 80 or 200 hidden neurons, reaching 99.5% zeroed positions. The highest mean AB retention was 52.5% for the feedforward model retaining 8/200 positions; the matched three-sweep Hopfield model retained none. One-winner settings impaired acquisition. The results include original and follow-up plots, raw runs, validation, and a reproducible runner.
 
+### Full 30-seed sparsity and recurrence grid (December 2, 2026)
+
+The [full grid](results/full_sweep_2026-12-02/README.md) evaluates hidden widths 40, 80, and 200; winner counts 1, 2, 4, 6, 7, 8, 9, 10, 12, 16, 20, and 32; and 0, 1, 3, 5, or 10 recurrent sweeps across 30 seeds. It contains 5,400 networks over 180 settings. Its progress file distinguishes running from completed results, and the report includes learning/retention plots, raw runs, independent checks, and matched-seed recurrence comparisons.
+
 ## Functions and programmatic use
 
 | Module | Main functions and classes |
