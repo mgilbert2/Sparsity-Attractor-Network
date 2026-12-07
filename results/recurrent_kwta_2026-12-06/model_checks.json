@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "tests": 34,
+  "failures": 0,
+  "errors": 0,
+  "python_version": "3.10.12 (main, Jun 21 2023, 08:36:07) [MSC v.1928 64 bit (AMD64)]",
+  "test_sha256": {
+    "tests/test_conditions.py": "f39c5b4a4373a936ce5a193b09e5679ea62b69cf9dcbba3268976c8935c617ec",
+    "tests/test_model.py": "6c708c685ca0bd2699a8b344deb180df9730fb0511d260db94f95f234da7c65f",
+    "tests/test_sparsity.py": "3bd7e1892a2b7094155601d2097eb7229f615a80ac345ca272c513b9893073d7",
+    "tests/test_sweep.py": "7aa771bd84564ac9a2baebd1cb298d01fa05e66348250033f41e82e0ebc89511"
+  },
+  "syntax_adaptations_in_memory": [
+    {
+      "file": "test_conditions.py",
+      "original": "lookup[*key, \"baseline\"]",
+      "replacement": "lookup[key + (\"baseline\",)]"
+    },
+    {
+      "file": "test_conditions.py",
+      "original": "lookup[*key, \"interference\"]",
+      "replacement": "lookup[key + (\"interference\",)]"
+    }
+  ]
+}

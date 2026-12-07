@@ -37,7 +37,8 @@ def run_one(configuration):
     active_count, steps, seed = configuration
     started = time.perf_counter()
     row = next(sweep(targets=(None,), seeds=(seed,), hopfield_steps=(steps,),
-                     sparsity=active_count / SETTINGS["n_hidden"], **SETTINGS))
+                     sparsity=active_count / SETTINGS["n_hidden"],
+                     kwta_mode="readout", **SETTINGS))
     row["elapsed_seconds"] = time.perf_counter() - started
     return row
 
@@ -137,6 +138,8 @@ def main():
                 for field, value in row.items():
                     if field == "hidden_target":
                         converted[field] = None
+                    elif field == "kwta_mode":
+                        converted[field] = value
                     elif field == "with_probes":
                         converted[field] = value == "True"
                     elif field in ("hopfield_steps", "seed", "n_hidden", "n_pairs",

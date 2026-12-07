@@ -53,7 +53,8 @@ def run_one(configuration):
     width, count, steps, seed = configuration
     started = time.perf_counter()
     row = next(sweep(targets=(None,), seeds=(seed,), hopfield_steps=(steps,),
-                     n_hidden=width, sparsity=count / width, **SETTINGS))
+                     n_hidden=width, sparsity=count / width,
+                     kwta_mode="readout", **SETTINGS))
     row["elapsed_seconds"] = time.perf_counter() - started
     return row
 
@@ -73,6 +74,8 @@ def read_rows(path):
                     if value != "":
                         raise ValueError("Saved run has an unexpected soft activity target")
                     row[field] = None
+                elif field == "kwta_mode":
+                    row[field] = value
                 elif field == "with_probes":
                     if value not in ("True", "False"):
                         raise ValueError("Invalid saved probe-training flag")

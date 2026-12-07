@@ -38,9 +38,9 @@ The encoder supplies a drive `u = x @ W + b`. Hidden activations start at `sigmo
 
 Neurons are visited in index order on each sweep. The fixed sweep count bounds computation but does not guarantee that the state has reached equilibrium. Recurrent gradients are projected onto symmetric, zero-diagonal connections after backpropagating through the actual update sequence. Encoder and decoder weights are independent; the decoder is not constrained to be the encoder's transpose.
 
-An optional k-winners-take-all readout applies **after** Hopfield settling and before decoding. `--sparsity` sets the fraction of hidden positions retained: `k = max(1, round(sparsity * n_hidden))`. The k largest activations keep their values and all other positions are set to zero. For example, `--hidden 40 --sparsity 0.1` retains 4 positions per pattern. The default, `--sparsity 1.0`, retains every position. The minimum is one retained position, including when the fraction is zero.
+Optional k-winners-take-all inhibition now applies **inside** Hopfield settling by default (`--kwta-mode recurrent`). It gates the initial sigmoid state and the state after every complete asynchronous sweep. `--sparsity` sets the fraction of hidden positions retained: `k = max(1, round(sparsity * n_hidden))`. The k largest activations keep their values and all other positions are set to zero. For example, `--hidden 40 --sparsity 0.1` retains 4 positions per pattern. The default, `--sparsity 1.0`, retains every position. The minimum is one retained position, including when the fraction is zero.
 
-The recurrent updates themselves use the full continuous state. The hard readout gate is applied afterward, so the Hopfield energy-descent argument concerns the state before that gate. Training backpropagates through retained positions; non-winning positions receive no direct gradient through the gate, though they can still affect winners through recurrence. With zero recurrent sweeps, this reproduces the feedforward k-winner model.
+Each sweep starts from a sparse state and visits every neuron, including previous losers. Activations can become dense during that sweep before kWTA is applied again. Training backpropagates through the neuron updates and every gate. The hard gates need not lower the usual continuous Hopfield energy, so the energy-descent guarantee applies only to the dense asynchronous updates. With zero recurrent sweeps, this reproduces the feedforward k-winner model. Use `--kwta-mode readout` for the previous behavior: dense settling followed by a single gate before decoding. Both modes are identical with all positions retained or with zero sweeps.
 
 ## Running
 
@@ -89,7 +89,7 @@ For a Hopfield-only comparison across five hard sparsity fractions and five matc
 just sweep --conditions baseline interference --sparsities 0.05 0.1 0.2 0.4 1.0 --targets none --hopfield-steps 3 --seeds 0 1 2 3 4 --output results/hopfield_conditions/conditions.csv --plot results/hopfield_conditions/conditions.png
 ```
 
-This produces 50 condition rows: five fractions x five seeds x two conditions. Baseline uses 100 AB epochs and zero AC epochs; Interference uses 100 of each. The plot compares AB recall for Baseline and Interference at each fraction. Hard sparsity still applies after recurrent settling. To compare soft targets instead, use `--sparsity 1.0 --targets none 0.05 0.1 0.2 0.4` in place of `--sparsities ... --targets none`.
+This produces 50 condition rows: five fractions x five seeds x two conditions. Baseline uses 100 AB epochs and zero AC epochs; Interference uses 100 of each. The plot compares AB recall for Baseline and Interference at each fraction. Hard sparsity applies initially and after every recurrent sweep; add `--kwta-mode readout` to reproduce the earlier gate location. To compare soft targets instead, use `--sparsity 1.0 --targets none 0.05 0.1 0.2 0.4` in place of `--sparsities ... --targets none`.
 
 With `--conditions`, raw and summary CSVs label each condition and record the actual training epochs, `test_list=AB`, and `test_context=context1`. `ab_recall` is the primary outcome, `ab_after_ab` records the matched AB endpoint, and `ab_forgetting` is their difference. `mean_hidden` and `fraction_above_half` use only the AB recall probes at that condition's final state. Summary columns use `_mean` and `_sd` for means and sample standard deviations across seeds, grouped separately for every condition and training configuration.
 
@@ -158,7 +158,8 @@ Each sweep writes the requested raw CSV and a matching `_summary.csv`; for examp
 | `--conditions` | Unset | Named protocols for `src.sweep`, such as `baseline interference`; each saves a separate row. |
 | `--pairs` | `8` | Number of associations per list. |
 | `--hidden` | `40` | Number of hidden neurons; independent of activity sparsity. |
-| `--sparsity` | `1.0` | Fraction of hidden positions retained by k-winners-take-all after settling; between 0 and 1, with at least one retained position. |
+| `--sparsity` | `1.0` | Fraction of hidden positions retained by k-winners-take-all; between 0 and 1, with at least one retained position. |
+| `--kwta-mode` | `recurrent` | Gate initially and after each complete sweep; `readout` selects the previous single gate after settling. |
 | `--sparsities` | Unset | Multiple hard fractions for a named-condition sweep; mutually exclusive with `--sparsity`. |
 | `--lr` | `0.2` | Learning rate for all trainable connections. |
 | `--epochs-ab`, `--epochs-ac` | `100` each | Training epochs per phase. |
@@ -191,7 +192,7 @@ Use `just run --help` or `just sweep --help` for command-specific options.
 
 Raw rows also record the seed and training settings. Summary columns end in `_mean` or `_sd`; `_sd` is sample standard deviation across seeds, not standard error or a confidence interval. With one seed, the reported deviation is zero. A target of 0.05 does not enforce exactly 5% active neurons, so use the measured activity columns when comparing representations.
 
-New raw outputs also record `sparsity` and `k_active`, the requested hard fraction and resulting number of retained positions.
+New raw outputs also record `sparsity` and `k_active`, the requested hard fraction and resulting number of retained positions, and `kwta_mode`, the gate location. Summaries keep gate modes separate. Historical results below used the `readout` gate; their runners explicitly retain that mode.
 
 ### Initial 50-run results
 
@@ -235,13 +236,17 @@ The [wider-layer follow-up](results/extreme_sparsity_2026-12-02/README.md) train
 
 The [full grid](results/full_sweep_2026-12-02/README.md) evaluates hidden widths 40, 80, and 200; winner counts 1, 2, 4, 6, 7, 8, 9, 10, 12, 16, 20, and 32; and 0, 1, 3, 5, or 10 recurrent sweeps across 30 seeds. It contains 5,400 networks over 180 settings. Its progress file distinguishes running from completed results, and the report includes learning/retention plots, raw runs, independent checks, and matched-seed recurrence comparisons.
 
+### kWTA inside recurrence (December 6, 2026)
+
+The [matched reruns](results/recurrent_kwta_2026-12-06/README.md) train all 240 and 200 networks again with kWTA at initialization and after every full sweep. Mean retention improved in 15 of 25 sparse recurrent settings. The strongest new recurrent setting retained 12.5% of AB with 4/40 winners and 10 sweeps, compared with 1.25% previously; both lists were fully acquired in every seed. The 8/200 three-sweep setting still retained 0%. The report includes AB acquisition, AB retention, AC acquisition, paired differences, figures, and reproducible runners. The original results remain in their existing folders.
+
 ## Functions and programmatic use
 
 | Module | Main functions and classes |
 | --- | --- |
 | [src/patterns.py](src/patterns.py) | `Layout` defines input sections; `make_task()` creates paired lists; `Task.full()` and `Task.probe()` provide complete patterns and recall cues. |
-| [src/autoencoder.py](src/autoencoder.py) | `Autoencoder.encode()` returns external drive, `hidden_state()` settles the state and applies the optional k-winner gate, `decode()` reconstructs from that code, `forward()` runs the complete model, `activity_penalty()` returns activity loss and its gradient, and `train_step()` updates all trainable connections. |
-| [src/hopfield.py](src/hopfield.py) | `Hopfield.forward()` runs recurrent sweeps for a vector or batch; `return_cache=True` also returns the update history. `backward()` uses that cache to return drive and constrained recurrent gradients. |
+| [src/autoencoder.py](src/autoencoder.py) | `Autoencoder.encode()` returns external drive, `hidden_state()` settles with the selected `kwta_mode`, `decode()` reconstructs from that code, `forward()` runs the complete model, `activity_penalty()` returns activity loss and its gradient, and `train_step()` updates all trainable connections. |
+| [src/hopfield.py](src/hopfield.py) | `Hopfield.forward()` runs recurrent sweeps for a vector or batch; optional `k` gates initially and after every sweep. `return_cache=True` returns the neuron updates and gate masks. `backward()` uses that cache to return drive and constrained recurrent gradients. |
 | [src/sparsity.py](src/sparsity.py) | `n_active()` converts the hard fraction to a retained count. `k_winners_take_all()` masks all other activations; `return_mask=True` also provides the mask for backpropagation. |
 | [src/abac.py](src/abac.py) | `train_epoch()` trains one shuffled pass, `recall()` scores a list, and `run()` returns the trained model, task, and epoch history. `print_history()` and `plot_history()` display that history. |
 | [src/sweep.py](src/sweep.py) | `sweep()` yields one result dictionary per setting and seed. `summarize()` computes grouped means and sample standard deviations. |
@@ -276,4 +281,4 @@ print("Mean hidden activity:", hidden.mean())
 uv run python -m unittest discover -s tests -v
 ```
 
-The automated checks cover numerical gradients through encoder, decoder, recurrence, the k-winner gate, and the activity penalty; energy descent during asynchronous updates; finite activations for extreme inputs; vector/batch agreement; equivalence to the dense and k-winner feedforward models with recurrence disabled; retained-position counts and sparsity validation; reduced activity under a low target; matched zero-penalty controls; summary statistics; and CSV output from small command-line sweeps. Condition checks verify that Baseline never trains AC, Interference begins AC with the identical trained AB weights, both use the original AB cues, named recall scores reproduce the earlier wide-format endpoints, and summaries keep conditions and sparsity settings separate. All 28 current checks passed under Python 3.12.14 with NumPy 2.3.5.
+The automated checks cover numerical gradients through encoder, decoder, recurrence, every internal k-winner gate, and the activity penalty; energy descent during dense asynchronous updates; finite activations for extreme inputs; vector/batch agreement; equivalence to the dense and k-winner feedforward models with recurrence disabled; retained-position counts and sparsity validation; reduced activity under a low target; matched zero-penalty controls; summary statistics; and CSV output from small command-line sweeps. Condition checks verify that Baseline never trains AC, Interference begins AC with the identical trained AB weights, both use the original AB cues, named recall scores reproduce the earlier wide-format endpoints, and summaries keep conditions and sparsity settings separate. All 34 current checks passed for the December 6 reruns; their environment and Python 3.10 test-syntax adaptation are recorded in the [experiment report](results/recurrent_kwta_2026-12-06/README.md).

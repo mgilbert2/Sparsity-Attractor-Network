@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from src.abac import CONDITIONS, run
+from src.autoencoder import KWTA_MODES
 from src.conditions import summarize_conditions, sweep_conditions
 
 
@@ -17,7 +18,7 @@ METRICS = ("ab_after_ab", "ab_after_ac", "ac_after_ac", "ab_forgetting",
 def sweep(targets=(None, 0.05, 0.1, 0.2, 0.4), seeds=range(5),
           hopfield_steps=(0, 3), n_pairs=8, n_hidden=40, lr=0.2,
           epochs_ab=100, epochs_ac=100, sparsity_weight=1.0, with_probes=True,
-          sparsity=1.0):
+          sparsity=1.0, kwta_mode="recurrent"):
     """Yield one result per setting and seed, keeping all other factors fixed."""
     if epochs_ab < 1 or epochs_ac < 1:
         raise ValueError("Both training phases need at least one epoch")
@@ -29,7 +30,7 @@ def sweep(targets=(None, 0.05, 0.1, 0.2, 0.4), seeds=range(5),
                     epochs_ab=epochs_ab, epochs_ac=epochs_ac,
                     with_probes=with_probes, seed=seed, hopfield_steps=steps,
                     hidden_target=target, sparsity_weight=sparsity_weight,
-                    sparsity=sparsity)
+                    sparsity=sparsity, kwta_mode=kwta_mode)
                 # Test activity on the same partial cues used to measure recall.
                 probes = np.vstack([task.probe("AB"), task.probe("AC")])
                 hidden = net.hidden_state(probes)
@@ -39,6 +40,7 @@ def sweep(targets=(None, 0.05, 0.1, 0.2, 0.4), seeds=range(5),
                     "hopfield_steps": steps, "hidden_target": target, "seed": seed,
                     "sparsity_weight": sparsity_weight, "n_hidden": n_hidden,
                     "sparsity": sparsity, "k_active": net.k,
+                    "kwta_mode": kwta_mode,
                     "n_pairs": n_pairs, "lr": lr, "epochs_ab": epochs_ab,
                     "epochs_ac": epochs_ac, "with_probes": with_probes,
                     "ab_after_ab": ab_after_ab, "ab_after_ac": ab_after_ac,
@@ -53,12 +55,13 @@ def summarize(rows):
     """Report mean and sample standard deviation across seeds for each setting."""
     groups = {}
     for row in rows:
-        key = (row["hopfield_steps"], row["hidden_target"])
+        key = (row["hopfield_steps"], row["hidden_target"],
+               row.get("kwta_mode", "readout"))
         groups.setdefault(key, []).append(row)
     summary = []
-    for (steps, target), group in groups.items():
+    for (steps, target, mode), group in groups.items():
         result = {"hopfield_steps": steps, "hidden_target": target,
-                  "n_seeds": len(group)}
+                  "kwta_mode": mode, "n_seeds": len(group)}
         for metric in METRICS:
             values = np.array([row[metric] for row in group])
             result[metric + "_mean"] = float(values.mean())
@@ -102,7 +105,9 @@ def main():
     parser.add_argument("--sparsity-weight", type=float, default=1.0)
     sparsity_options = parser.add_mutually_exclusive_group()
     sparsity_options.add_argument("--sparsity", type=float, default=1.0,
-                                  help="fraction of hidden positions retained after settling")
+                                  help="fraction of hidden positions retained by kWTA")
+    parser.add_argument("--kwta-mode", choices=KWTA_MODES, default="recurrent",
+                        help="gate initially and after each sweep, or only at readout")
     sparsity_options.add_argument("--sparsities", type=float, nargs="+", default=None,
                                   help="hard fractions to compare with --conditions")
     parser.add_argument("--no-probes", action="store_true")
@@ -133,7 +138,7 @@ def main():
                     hopfield_steps=args.hopfield_steps, n_pairs=args.pairs,
                     n_hidden=args.hidden, lr=args.lr, epochs_ab=args.epochs_ab,
                     epochs_ac=args.epochs_ac, sparsity_weight=args.sparsity_weight,
-                    with_probes=not args.no_probes)
+                    with_probes=not args.no_probes, kwta_mode=args.kwta_mode)
     if args.conditions is None:
         experiments = sweep(sparsity=args.sparsity, **settings)
     else:

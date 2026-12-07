@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "complete_fresh_networks": 440,
+  "settings": 44,
+  "seeds_per_setting": 10,
+  "matched_pairs": 440,
+  "unchanged_control_runs": 190,
+  "source_and_reference_hashes_verified": true,
+  "identical_reference_runtime": true,
+  "checks": [
+    "complete unique grid",
+    "fixed training protocol",
+    "finite bounded metrics",
+    "activity bounds",
+    "forgetting identity",
+    "recall increments",
+    "matched seeds",
+    "dense and feedforward controls",
+    "summary arithmetic"
+  ]
+}

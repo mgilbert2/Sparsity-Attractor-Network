@@ -1,0 +1,56 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "configuration": [
+        "high_240",
+        40,
+        8,
+        3,
+        0
+      ],
+      "absolute_errors": {
+        "ab_after_ab": 0.0,
+        "ab_after_ac": 0.0,
+        "ac_after_ac": 0.0,
+        "ab_forgetting": 0.0,
+        "mean_hidden": 0.0,
+        "fraction_above_half": 0.0
+      }
+    },
+    {
+      "configuration": [
+        "high_240",
+        40,
+        1,
+        10,
+        0
+      ],
+      "absolute_errors": {
+        "ab_after_ab": 0.0,
+        "ab_after_ac": 0.0,
+        "ac_after_ac": 0.0,
+        "ab_forgetting": 0.0,
+        "mean_hidden": 0.0,
+        "fraction_above_half": 0.0
+      }
+    },
+    {
+      "configuration": [
+        "extreme_200",
+        200,
+        8,
+        3,
+        0
+      ],
+      "absolute_errors": {
+        "ab_after_ab": 0.0,
+        "ab_after_ac": 0.0,
+        "ac_after_ac": 0.0,
+        "ab_forgetting": 0.0,
+        "mean_hidden": 0.0,
+        "fraction_above_half": 0.0
+      }
+    }
+  ]
+}

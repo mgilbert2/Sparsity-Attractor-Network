@@ -5,17 +5,23 @@ import numpy as np
 from src.hopfield import Hopfield, sigmoid
 from src.sparsity import k_winners_take_all, n_active
 
+KWTA_MODES = ("recurrent", "readout")
+
 
 class Autoencoder:
     """Encode an input, settle the hidden Hopfield network, then decode."""
 
     def __init__(self, n_in, n_hidden, lr=0.2, sparsity=1.0, seed=0,
-                 hopfield_steps=3, hidden_target=None, sparsity_weight=1.0):
+                 hopfield_steps=3, hidden_target=None, sparsity_weight=1.0,
+                 kwta_mode="recurrent"):
         """Initialize the encoder, decoder, and hidden recurrent connections."""
         if hidden_target is not None and not 0 <= hidden_target <= 1:
             raise ValueError("Hidden activity target must be between 0 and 1")
         if not np.isfinite(sparsity_weight) or sparsity_weight < 0:
             raise ValueError("Sparsity weight must be finite and nonnegative")
+        if kwta_mode not in KWTA_MODES:
+            raise ValueError(f"kWTA mode must be one of {KWTA_MODES}")
+        self.kwta_mode = kwta_mode
         rng = np.random.default_rng(seed)
         # Input to hidden weights (W in the diagram) and hidden biases.
         self.W = rng.normal(0, 0.1, (n_in, n_hidden))
@@ -36,7 +42,9 @@ class Autoencoder:
         return x @ self.W + self.b
 
     def hidden_state(self, x):
-        """Settle the Hopfield state and retain k winners for the decoder."""
+        """Apply inhibition during recurrence or at the legacy readout only."""
+        if self.kwta_mode == "recurrent":
+            return self.hopfield.forward(self.encode(x), k=self.k)
         settled = self.hopfield.forward(self.encode(x))
         return k_winners_take_all(settled, self.k)
 
@@ -61,8 +69,13 @@ class Autoencoder:
     def train_step(self, x, target):
         """One backprop step on cross-entropy plus optional hidden sparsity loss."""
         # Forward pass.
-        settled, cache = self.hopfield.forward(self.encode(x), return_cache=True)
-        h, mask = k_winners_take_all(settled, self.k, return_mask=True)
+        if self.kwta_mode == "recurrent":
+            h, cache = self.hopfield.forward(self.encode(x), return_cache=True,
+                                            k=self.k)
+            mask = np.ones_like(h)  # Each internal gate is in the Hopfield cache.
+        else:
+            settled, cache = self.hopfield.forward(self.encode(x), return_cache=True)
+            h, mask = k_winners_take_all(settled, self.k, return_mask=True)
         y = self.decode(h)
 
         # Error at the output, then through the hidden settling dynamics.

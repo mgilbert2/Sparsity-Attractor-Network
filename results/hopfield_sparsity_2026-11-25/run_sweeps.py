@@ -50,7 +50,7 @@ def run_family(output, family):
             target = None if family == "hard" else setting
             group = []
             for row in sweep(targets=(target,), seeds=SEEDS,
-                             sparsity=fraction, **SETTINGS):
+                             sparsity=fraction, kwta_mode="readout", **SETTINGS):
                 if writer is None:
                     writer = csv.DictWriter(handle, fieldnames=list(row))
                     writer.writeheader()

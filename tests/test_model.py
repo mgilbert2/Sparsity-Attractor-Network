@@ -76,6 +76,18 @@ class HopfieldTests(unittest.TestCase):
             with self.subTest(steps=steps), self.assertRaises(ValueError):
                 Hopfield(3, steps=steps)
 
+    def test_batched_sparse_drive_gradient(self):
+        """Differentiate batched recurrence through the initial and repeated gates."""
+        layer = Hopfield(4, steps=3, seed=2)
+        layer.W_R *= 5
+        drive = np.array([[0.2, -0.4, 0.6, -0.8], [-0.8, 0.3, -0.1, 0.7]])
+        upstream = np.array([[0.7, -0.5, 0.4, 0.3], [-0.6, 0.2, 0.9, -0.4]])
+        _, cache = layer.forward(drive, k=2, return_cache=True)
+        gradient_drive, _ = layer.backward(upstream, cache)
+        expected = numerical_gradient(
+            drive, lambda: np.sum(layer.forward(drive, k=2) * upstream))
+        np.testing.assert_allclose(gradient_drive, expected, atol=1e-8)
+
     def test_extreme_drives_are_finite(self):
         """Saturated sigmoid activations must not cause overflow warnings."""
         with np.errstate(over="raise", invalid="raise"):
@@ -96,17 +108,24 @@ class AutoencoderTests(unittest.TestCase):
         self.check_training_gradients(hidden_target=0.1)
 
     def test_kwta_training_gradients(self):
-        """Gradients through the k-winner readout must match finite differences."""
+        """Gradients through every recurrent gate must match finite differences."""
         self.check_training_gradients(hidden_target=None, sparsity=2 / 3)
 
     def test_kwta_with_activity_penalty_gradients(self):
         """Hard gating and the soft activity objective must compose correctly."""
         self.check_training_gradients(hidden_target=0.1, sparsity=2 / 3)
 
-    def check_training_gradients(self, hidden_target, sparsity=1.0):
+    def test_legacy_kwta_training_gradients(self):
+        """The retained readout-only mode must still differentiate correctly."""
+        self.check_training_gradients(hidden_target=0.1, sparsity=2 / 3,
+                                      kwta_mode="readout")
+
+    def check_training_gradients(self, hidden_target, sparsity=1.0,
+                                 kwta_mode="recurrent"):
         """Compare a complete training step with numerical objective derivatives."""
         net = Autoencoder(4, 3, lr=0.1, seed=3, hopfield_steps=2,
-                          hidden_target=hidden_target, sparsity=sparsity)
+                          hidden_target=hidden_target, sparsity=sparsity,
+                          kwta_mode=kwta_mode)
         net.hopfield.W_R *= 5
         x = np.array([1.0, 0.0, 1.0, 0.0])
         target = np.array([0.0, 1.0, 1.0, 0.0])

@@ -46,6 +46,7 @@ class SweepTests(unittest.TestCase):
             completed = subprocess.run(
                 [sys.executable, "-m", "src.sweep", "--targets", "none", "0.1",
                  "--seeds", "0", "--hopfield-steps", "0", "--hidden", "4",
+                 "--kwta-mode", "readout",
                  "--pairs", "2", "--epochs-ab", "1", "--epochs-ac", "1",
                  "--output", str(output)], capture_output=True, text=True)
             self.assertEqual(completed.returncode, 0, completed.stderr)
@@ -55,11 +56,23 @@ class SweepTests(unittest.TestCase):
                     newline="", encoding="utf-8") as handle:
                 summary = list(csv.DictReader(handle))
             self.assertEqual(len(raw), 2)
+            self.assertEqual({row["kwta_mode"] for row in raw}, {"readout"})
             self.assertEqual(raw[0]["hidden_target"], "")
             self.assertEqual(raw[1]["hidden_target"], "0.1")
             self.assertEqual(len(summary), 2)
+            self.assertEqual({row["kwta_mode"] for row in summary}, {"readout"})
             self.assertEqual(summary[0]["n_seeds"], "1")
             self.assertEqual(float(summary[0]["ab_after_ac_sd"]), 0)
+
+    def test_summary_separates_gate_modes(self):
+        """Legacy and recurrent inhibition must remain separate in saved means."""
+        settings = dict(targets=(None,), seeds=(0,), hopfield_steps=(2,),
+                        n_pairs=2, n_hidden=4, epochs_ab=1, epochs_ac=1, sparsity=0.5)
+        rows = [next(sweep(kwta_mode=mode, **settings))
+                for mode in ("readout", "recurrent")]
+        summary = summarize(rows)
+        self.assertEqual(len(summary), 2)
+        self.assertEqual({row["kwta_mode"] for row in summary}, {"readout", "recurrent"})
 
 
 if __name__ == "__main__":

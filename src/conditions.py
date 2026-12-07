@@ -7,7 +7,7 @@ from src.abac import CONDITIONS, run
 
 METRICS = ("ab_recall", "ab_after_ab", "ab_forgetting",
            "mean_hidden", "fraction_above_half")
-GROUP_FIELDS = ("condition", "hopfield_steps", "sparsity", "k_active",
+GROUP_FIELDS = ("condition", "hopfield_steps", "sparsity", "k_active", "kwta_mode",
                 "hidden_target", "sparsity_weight", "n_hidden", "n_pairs",
                 "lr", "epochs_ab", "epochs_ac", "with_probes")
 
@@ -15,7 +15,7 @@ GROUP_FIELDS = ("condition", "hopfield_steps", "sparsity", "k_active",
 def sweep_conditions(conditions=CONDITIONS, sparsities=(0.05, 0.1, 0.2, 0.4, 1.0),
                      targets=(None,), seeds=range(5), hopfield_steps=(3,),
                      n_pairs=8, n_hidden=40, lr=0.2, epochs_ab=100, epochs_ac=100,
-                     sparsity_weight=1.0, with_probes=True):
+                     sparsity_weight=1.0, with_probes=True, kwta_mode="recurrent"):
     """Yield condition rows from fresh, matched models for each setting and seed."""
     conditions = tuple(conditions)
     if not conditions or any(condition not in CONDITIONS for condition in conditions):
@@ -39,7 +39,8 @@ def sweep_conditions(conditions=CONDITIONS, sparsities=(0.05, 0.1, 0.2, 0.4, 1.0
                             sparsity=sparsity, epochs_ab=epochs_ab,
                             epochs_ac=actual_ac_epochs, with_probes=with_probes,
                             seed=seed, hopfield_steps=steps, hidden_target=target,
-                            sparsity_weight=sparsity_weight, condition=condition)
+                            sparsity_weight=sparsity_weight, condition=condition,
+                            kwta_mode=kwta_mode)
                         # Measure both conditions on the original AB cues only.
                         hidden = net.hidden_state(task.probe("AB"))
                         ab_after_ab = history[epochs_ab - 1][1]
@@ -47,6 +48,7 @@ def sweep_conditions(conditions=CONDITIONS, sparsities=(0.05, 0.1, 0.2, 0.4, 1.0
                         yield {
                             "condition": condition, "hopfield_steps": steps,
                             "sparsity": sparsity, "k_active": net.k,
+                            "kwta_mode": kwta_mode,
                             "hidden_target": target, "sparsity_weight": sparsity_weight,
                             "n_hidden": n_hidden, "n_pairs": n_pairs, "lr": lr,
                             "epochs_ab": epochs_ab, "epochs_ac": actual_ac_epochs,

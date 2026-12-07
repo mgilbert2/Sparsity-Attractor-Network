@@ -56,7 +56,7 @@ def check_reference():
     for count, steps in ((1, 0), (8, 0), (8, 3)):
         old = next(row for row in old_rows if row_key(row) == (40, count, steps, 0))
         fresh = next(sweep(targets=(None,), seeds=(0,), hopfield_steps=(steps,),
-                           n_hidden=40, sparsity=count / 40))
+                           n_hidden=40, sparsity=count / 40, kwta_mode="readout"))
         difference = max(abs(old[metric] - fresh[metric]) for metric in METRICS)
         assert difference <= 1e-10, (count, steps, difference)
         checks.append(dict(n_hidden=40, k_active=count, steps=steps, seed=0,

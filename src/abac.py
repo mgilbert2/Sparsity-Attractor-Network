@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from src.autoencoder import Autoencoder
+from src.autoencoder import Autoencoder, KWTA_MODES
 from src.patterns import Layout, make_task
 
 
@@ -50,7 +50,8 @@ def train_epoch(net, task, list_name, rng, with_probes=True):
 
 def run(n_pairs=8, n_hidden=40, lr=0.2, sparsity=1.0, epochs_ab=100,
         epochs_ac=100, with_probes=True, seed=0, hopfield_steps=3,
-        hidden_target=None, sparsity_weight=1.0, condition="interference"):
+        hidden_target=None, sparsity_weight=1.0, condition="interference",
+        kwta_mode="recurrent"):
     """Train AB alone (baseline) or AB then AC (interference).
 
     Returns the network, the task, and a history of
@@ -66,7 +67,8 @@ def run(n_pairs=8, n_hidden=40, lr=0.2, sparsity=1.0, epochs_ab=100,
     task = make_task(n_pairs, Layout(), seed)
     net = Autoencoder(task.layout.size, n_hidden, lr=lr, sparsity=sparsity,
                       seed=seed, hopfield_steps=hopfield_steps,
-                      hidden_target=hidden_target, sparsity_weight=sparsity_weight)
+                      hidden_target=hidden_target, sparsity_weight=sparsity_weight,
+                      kwta_mode=kwta_mode)
     rng = np.random.default_rng(seed)
     history = []
     phases = [("AB", epochs_ab)]
@@ -129,7 +131,9 @@ def main():
                    help="strength of the hidden activity penalty")
     p.add_argument("--lr", type=float, default=0.2)
     p.add_argument("--sparsity", type=float, default=1.0,
-                   help="fraction of hidden positions retained after settling (1.0 = all)")
+                   help="fraction of hidden positions retained by kWTA (1.0 = all)")
+    p.add_argument("--kwta-mode", choices=KWTA_MODES, default="recurrent",
+                   help="gate initially and after each sweep, or only at readout")
     p.add_argument("--epochs-ab", type=int, default=100)
     p.add_argument("--epochs-ac", type=int, default=100)
     p.add_argument("--no-probes", action="store_true",
@@ -157,9 +161,10 @@ def main():
         epochs_ab=args.epochs_ab, epochs_ac=args.epochs_ac,
         with_probes=not args.no_probes, seed=args.seed,
         hopfield_steps=args.hopfield_steps, hidden_target=args.hidden_target,
-        sparsity_weight=args.sparsity_weight, condition=args.condition)
+        sparsity_weight=args.sparsity_weight, condition=args.condition,
+        kwta_mode=args.kwta_mode)
     print(f"condition={args.condition}; AB recall uses A + context1")
-    print(f"{net.k} of {args.hidden} hidden positions retained after settling\n")
+    print(f"{net.k} of {args.hidden} hidden positions retained; kWTA={net.kwta_mode}\n")
     print_history(history, args.every)
     if args.plot:
         plot_history(history, args.plot)
