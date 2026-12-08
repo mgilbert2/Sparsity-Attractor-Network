@@ -74,7 +74,7 @@ Both conditions measure recall of **B from A + context1**, with the associate sl
 | `baseline` | Learn A-B-context1, then test A + context1. No AC training. |
 | `interference` | Learn A-B-context1, learn A-C-context2, then test A + context1. |
 
-Context1 is the existing AB list context; context2 is the existing AC list context. The A cues are shared between lists. Matched seeds give both conditions identical item patterns, initial weights, and AB training order. They reach identical weights at the end of AB training; only Interference continues through AC. With the default probe training, both full AB examples and A + context1 probes teach the AB associations. `--no-probes` disables probe training while keeping the same recall test.
+Context1 is the existing AB list context; context2 is the existing AC list context. The A cues are shared between lists. For each training setting and seed, the condition sweep trains AB once, then copies the complete checkpoint for each condition, including the task patterns and next training shuffle. Only Interference continues through AC. With the default probe training, both full AB examples and A + context1 probes teach the AB associations. `--no-probes` disables probe training while keeping the same recall test.
 
 For a single network, choose the condition explicitly:
 
@@ -248,7 +248,8 @@ The [matched reruns](results/recurrent_kwta_2026-12-06/README.md) train all 240 
 | [src/autoencoder.py](src/autoencoder.py) | `Autoencoder.encode()` returns external drive, `hidden_state()` settles with the selected `kwta_mode`, `decode()` reconstructs from that code, `forward()` runs the complete model, `activity_penalty()` returns activity loss and its gradient, and `train_step()` updates all trainable connections. |
 | [src/hopfield.py](src/hopfield.py) | `Hopfield.forward()` runs recurrent sweeps for a vector or batch; optional `k` gates initially and after every sweep. `return_cache=True` returns the neuron updates and gate masks. `backward()` uses that cache to return drive and constrained recurrent gradients. |
 | [src/sparsity.py](src/sparsity.py) | `n_active()` converts the hard fraction to a retained count. `k_winners_take_all()` masks all other activations; `return_mask=True` also provides the mask for backpropagation. |
-| [src/abac.py](src/abac.py) | `train_epoch()` trains one shuffled pass, `recall()` scores a list, and `run()` returns the trained model, task, and epoch history. `print_history()` and `plot_history()` display that history. |
+| [src/abac.py](src/abac.py) | `train_epoch()` trains one shuffled pass, `recall()` scores a list, and `run()` returns the trained model, task, and epoch history. `train_ab()` returns an AB checkpoint; `train_phase()` continues its training in place. `print_history()` and `plot_history()` display the epoch history. |
+| [src/checkpoint.py](src/checkpoint.py) | `TrainingCheckpoint.copy()` independently copies the network parameters and configuration, task patterns, training RNG, probe-training setting, and epoch history. |
 | [src/sweep.py](src/sweep.py) | `sweep()` yields one result dictionary per setting and seed. `summarize()` computes grouped means and sample standard deviations. |
 | [src/conditions.py](src/conditions.py) | `sweep_conditions()` compares named protocols with matched seeds and the same AB recall probes. `summarize_conditions()` groups by condition and training configuration. |
 | [src/sweep_plot.py](src/sweep_plot.py) | `plot_summary()` saves the four-panel comparison from a sweep summary. |
@@ -275,6 +276,28 @@ print("Mean hidden activity:", hidden.mean())
 
 `history` contains `(phase, AB_recall, AC_recall)` for every epoch. `train_step()` accepts one input/target pair; forward evaluation also accepts batches. The main weights are `net.W`, `net.W_out`, and `net.hopfield.W_R`, with biases in `net.b` and `net.b_out`. Direct edits to `W_R` must preserve symmetry and a zero diagonal for the Hopfield energy argument to apply.
 
+To vary retrieval inhibition on the same learned weights, pass `retrieval_k` to `recall()`, `net.hidden_state()`, or `net.forward()`. It must be an integer from 1 through the hidden width. Omitting it, or passing `None`, keeps the existing behavior using `net.k`. The override uses the network's configured gate location: `readout` gates after dense settling; `recurrent` gates initially and after each complete sweep. Evaluation leaves weights, configuration, task data, training RNG, and history unchanged, including when evaluation raises an error. Training always uses the stored `net.k`.
+
+Train AB once per seed and training setting, then copy that checkpoint before each later condition:
+
+```python
+from src.abac import recall, train_ab, train_phase
+
+checkpoint = train_ab(n_hidden=40, sparsity=0.2, epochs_ab=100, seed=0,
+                      kwta_mode="recurrent")
+baseline = checkpoint.copy()
+interference = checkpoint.copy()
+train_phase(interference, "AC", 100)
+
+# Every retrieval count tests the same frozen endpoint within its condition.
+for name, branch in (("baseline", baseline), ("interference", interference)):
+    for retrieval_k in (2, 4, 8, 40):
+        score = recall(branch.net, branch.task, "AB", retrieval_k=retrieval_k)
+        print(name, retrieval_k, score)
+```
+
+The source AB checkpoint remains available for further independent copies. Copies retain the exact training RNG state at the AB endpoint, so subsequent training continues with the same shuffle sequence as an uninterrupted run. `train_phase()` appends recall measured with the stored training `k` to that branch's history; separate retrieval evaluations return scores without changing the history. Existing commands, result columns, and `run()` return values are unchanged.
+
 ## Checks
 
 ```powershell
@@ -282,3 +305,5 @@ uv run python -m unittest discover -s tests -v
 ```
 
 The automated checks cover numerical gradients through encoder, decoder, recurrence, every internal k-winner gate, and the activity penalty; energy descent during dense asynchronous updates; finite activations for extreme inputs; vector/batch agreement; equivalence to the dense and k-winner feedforward models with recurrence disabled; retained-position counts and sparsity validation; reduced activity under a low target; matched zero-penalty controls; summary statistics; and CSV output from small command-line sweeps. Condition checks verify that Baseline never trains AC, Interference begins AC with the identical trained AB weights, both use the original AB cues, named recall scores reproduce the earlier wide-format endpoints, and summaries keep conditions and sparsity settings separate. All 34 current checks passed for the December 6 reruns; their environment and Python 3.10 test-syntax adaptation are recorded in the [experiment report](results/recurrent_kwta_2026-12-06/README.md).
+
+Additional checks compare default and overridden retrieval against explicit gate equations in both modes, including zero sweeps and dense retrieval. They evaluate several winner counts on read-only weights without retraining, verify unchanged state and default recall after successful or failed evaluation, check independent copies of every checkpoint component, reproduce uninterrupted training from the copied RNG state, and confirm that the condition sweep trains AB only once per setting and seed.

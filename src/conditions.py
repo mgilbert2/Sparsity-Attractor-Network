@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from src.abac import CONDITIONS, run
+from src.abac import CONDITIONS, train_ab, train_phase
 
 
 METRICS = ("ab_recall", "ab_after_ab", "ab_forgetting",
@@ -16,7 +16,7 @@ def sweep_conditions(conditions=CONDITIONS, sparsities=(0.05, 0.1, 0.2, 0.4, 1.0
                      targets=(None,), seeds=range(5), hopfield_steps=(3,),
                      n_pairs=8, n_hidden=40, lr=0.2, epochs_ab=100, epochs_ac=100,
                      sparsity_weight=1.0, with_probes=True, kwta_mode="recurrent"):
-    """Yield condition rows from fresh, matched models for each setting and seed."""
+    """Yield conditions branched from one AB checkpoint per setting and seed."""
     conditions = tuple(conditions)
     if not conditions or any(condition not in CONDITIONS for condition in conditions):
         raise ValueError(f"Choose conditions from {CONDITIONS}")
@@ -30,17 +30,20 @@ def sweep_conditions(conditions=CONDITIONS, sparsities=(0.05, 0.1, 0.2, 0.4, 1.0
         for sparsity in sparsities:
             for target in targets:
                 for seed in seeds:
+                    checkpoint = train_ab(
+                        n_pairs=n_pairs, n_hidden=n_hidden, lr=lr,
+                        sparsity=sparsity, epochs_ab=epochs_ab,
+                        with_probes=with_probes, seed=seed, hopfield_steps=steps,
+                        hidden_target=target, sparsity_weight=sparsity_weight,
+                        kwta_mode=kwta_mode)
                     for condition in conditions:
-                        # Same seed gives both conditions identical patterns,
-                        # initial weights, and AB training order.
+                        # Every condition starts with the same learned AB state,
+                        # task patterns, and next training shuffle.
+                        branch = checkpoint.copy()
                         actual_ac_epochs = epochs_ac if condition == "interference" else 0
-                        net, task, history = run(
-                            n_pairs=n_pairs, n_hidden=n_hidden, lr=lr,
-                            sparsity=sparsity, epochs_ab=epochs_ab,
-                            epochs_ac=actual_ac_epochs, with_probes=with_probes,
-                            seed=seed, hopfield_steps=steps, hidden_target=target,
-                            sparsity_weight=sparsity_weight, condition=condition,
-                            kwta_mode=kwta_mode)
+                        if actual_ac_epochs:
+                            train_phase(branch, "AC", actual_ac_epochs)
+                        net, task, history = branch.net, branch.task, branch.history
                         # Measure both conditions on the original AB cues only.
                         hidden = net.hidden_state(task.probe("AB"))
                         ab_after_ab = history[epochs_ab - 1][1]

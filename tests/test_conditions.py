@@ -10,13 +10,46 @@ from unittest.mock import patch
 
 import numpy as np
 
-from src.abac import run, train_epoch
+from src.abac import run, train_ab, train_epoch, train_phase
 from src.conditions import METRICS, summarize_conditions, sweep_conditions
 from src.sweep import sweep
 
 
 class ConditionTests(unittest.TestCase):
     """Ensure conditions differ only in whether AC training follows AB."""
+
+    def test_conditions_copy_one_ab_checkpoint_per_seed(self):
+        """Reversing conditions must still train AB once and copy its complete state."""
+        checkpoints = []
+
+        def record_checkpoint(**settings):
+            """Keep the source AB checkpoint to inspect after all conditions run."""
+            checkpoint = train_ab(**settings)
+            checkpoints.append(checkpoint)
+            return checkpoint
+
+        with patch("src.conditions.train_ab", side_effect=record_checkpoint) as ab_training:
+            with patch("src.conditions.train_phase", wraps=train_phase) as continuation:
+                with patch("src.abac.train_epoch", wraps=train_epoch) as epochs:
+                    rows = list(sweep_conditions(
+                        conditions=("interference", "baseline"), sparsities=(0.5,),
+                        seeds=(2, 3), hopfield_steps=(2,), n_pairs=3, n_hidden=6,
+                        epochs_ab=3, epochs_ac=2))
+        self.assertEqual(ab_training.call_count, 2)
+        self.assertEqual([call.args[2] for call in epochs.call_args_list].count("AB"), 6)
+        self.assertEqual(continuation.call_count, 2)
+        for source, call in zip(checkpoints, continuation.call_args_list):
+            branch = call.args[0]
+            self.assertIsNot(branch.net, source.net)
+            self.assertIsNot(branch.task, source.task)
+            self.assertIsNot(branch.rng, source.rng)
+            self.assertEqual([entry[0] for entry in source.history], ["AB"] * 3)
+            np.testing.assert_array_equal(branch.task.probe("AB"), source.task.probe("AB"))
+        baselines = [row for row in rows if row["condition"] == "baseline"]
+        for source, row in zip(checkpoints, baselines):
+            self.assertEqual(row["ab_recall"], source.history[-1][1])
+            self.assertEqual(row["mean_hidden"], float(source.net.hidden_state(
+                source.task.probe("AB")).mean()))
 
     def test_baseline_never_trains_ac(self):
         """A baseline run must stop at the AB endpoint even when AC epochs are set."""

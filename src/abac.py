@@ -6,20 +6,22 @@ from pathlib import Path
 import numpy as np
 
 from src.autoencoder import Autoencoder, KWTA_MODES
+from src.checkpoint import TrainingCheckpoint
 from src.patterns import Layout, make_task
 
 
 CONDITIONS = ("baseline", "interference")
 
 
-def recall(net, task, list_name):
+def recall(net, task, list_name, retrieval_k=None):
     """Fraction of probes whose B/C output is nearest the correct item.
 
     Candidates are all B and C items, so a wrong-list answer counts
-    as an error.
+    as an error. retrieval_k overrides inhibition only for this evaluation;
+    omitted or None uses the network's stored training k.
     """
     # The network's B/C output for each probe (A and L given, B/C blank).
-    y = net.forward(task.probe(list_name))[:, task.layout.bc]
+    y = net.forward(task.probe(list_name), retrieval_k=retrieval_k)[:, task.layout.bc]
 
     # Squared distance from each output to each of the B and C items.
     candidates = np.vstack([task.B, task.C])
@@ -48,6 +50,35 @@ def train_epoch(net, task, list_name, rng, with_probes=True):
         net.train_step(x[i], t[i])
 
 
+def train_phase(checkpoint, list_name, epochs):
+    """Continue a checkpoint in place, preserving its shuffle RNG and protocol."""
+    if list_name not in ("AB", "AC"):
+        raise ValueError("Training list must be AB or AC")
+    if epochs < 0:
+        raise ValueError("Training epochs must be nonnegative")
+    net, task = checkpoint.net, checkpoint.task
+    for _ in range(epochs):
+        train_epoch(net, task, list_name, checkpoint.rng, checkpoint.with_probes)
+        checkpoint.history.append((list_name, recall(net, task, "AB"),
+                                   recall(net, task, "AC")))
+
+
+def train_ab(n_pairs=8, n_hidden=40, lr=0.2, sparsity=1.0, epochs_ab=100,
+             with_probes=True, seed=0, hopfield_steps=3, hidden_target=None,
+             sparsity_weight=1.0, kwta_mode="recurrent"):
+    """Train AB once and return a complete checkpoint for later conditions."""
+    if epochs_ab < 1:
+        raise ValueError("AB epochs must be positive")
+    task = make_task(n_pairs, Layout(), seed)
+    net = Autoencoder(task.layout.size, n_hidden, lr=lr, sparsity=sparsity,
+                      seed=seed, hopfield_steps=hopfield_steps,
+                      hidden_target=hidden_target, sparsity_weight=sparsity_weight,
+                      kwta_mode=kwta_mode)
+    checkpoint = TrainingCheckpoint(net, task, np.random.default_rng(seed), with_probes)
+    train_phase(checkpoint, "AB", epochs_ab)
+    return checkpoint
+
+
 def run(n_pairs=8, n_hidden=40, lr=0.2, sparsity=1.0, epochs_ab=100,
         epochs_ac=100, with_probes=True, seed=0, hopfield_steps=3,
         hidden_target=None, sparsity_weight=1.0, condition="interference",
@@ -64,22 +95,14 @@ def run(n_pairs=8, n_hidden=40, lr=0.2, sparsity=1.0, epochs_ab=100,
         raise ValueError("AB epochs must be positive and AC epochs nonnegative")
     if condition == "interference" and epochs_ac < 1:
         raise ValueError("Interference requires at least one AC epoch")
-    task = make_task(n_pairs, Layout(), seed)
-    net = Autoencoder(task.layout.size, n_hidden, lr=lr, sparsity=sparsity,
-                      seed=seed, hopfield_steps=hopfield_steps,
-                      hidden_target=hidden_target, sparsity_weight=sparsity_weight,
-                      kwta_mode=kwta_mode)
-    rng = np.random.default_rng(seed)
-    history = []
-    phases = [("AB", epochs_ab)]
+    checkpoint = train_ab(
+        n_pairs=n_pairs, n_hidden=n_hidden, lr=lr, sparsity=sparsity,
+        epochs_ab=epochs_ab, with_probes=with_probes, seed=seed,
+        hopfield_steps=hopfield_steps, hidden_target=hidden_target,
+        sparsity_weight=sparsity_weight, kwta_mode=kwta_mode)
     if condition == "interference":
-        phases.append(("AC", epochs_ac))
-    for phase, n_epochs in phases:
-        for _ in range(n_epochs):
-            train_epoch(net, task, phase, rng, with_probes)
-            history.append((phase, recall(net, task, "AB"),
-                            recall(net, task, "AC")))
-    return net, task, history
+        train_phase(checkpoint, "AC", epochs_ac)
+    return checkpoint.net, checkpoint.task, checkpoint.history
 
 
 def print_history(history, every):
