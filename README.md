@@ -249,6 +249,7 @@ The [matched reruns](results/recurrent_kwta_2026-12-06/README.md) train all 240 
 | [src/hopfield.py](src/hopfield.py) | `Hopfield.forward()` runs recurrent sweeps for a vector or batch; optional `k` gates initially and after every sweep. `return_cache=True` returns the neuron updates and gate masks. `backward()` uses that cache to return drive and constrained recurrent gradients. |
 | [src/sparsity.py](src/sparsity.py) | `n_active()` converts the hard fraction to a retained count. `k_winners_take_all()` masks all other activations; `return_mask=True` also provides the mask for backpropagation. |
 | [src/abac.py](src/abac.py) | `train_epoch()` trains one shuffled pass, `recall()` scores a list, and `run()` returns the trained model, task, and epoch history. `train_ab()` returns an AB checkpoint; `train_phase()` continues its training in place. `print_history()` and `plot_history()` display the epoch history. |
+| [src/recall_evaluation.py](src/recall_evaluation.py) | `evaluate_ab_recall()` returns detailed AB probe records with response identities, ambiguity, distances, ranks, and exploratory B/C line geometry. Also importable from `src.abac`. |
 | [src/checkpoint.py](src/checkpoint.py) | `TrainingCheckpoint.copy()` independently copies the network parameters and configuration, task patterns, training RNG, probe-training setting, and epoch history. |
 | [src/sweep.py](src/sweep.py) | `sweep()` yields one result dictionary per setting and seed. `summarize()` computes grouped means and sample standard deviations. |
 | [src/conditions.py](src/conditions.py) | `sweep_conditions()` compares named protocols with matched seeds and the same AB recall probes. `summarize_conditions()` groups by condition and training configuration. |
@@ -298,6 +299,30 @@ for name, branch in (("baseline", baseline), ("interference", interference)):
 
 The source AB checkpoint remains available for further independent copies. Copies retain the exact training RNG state at the AB endpoint, so subsequent training continues with the same shuffle sequence as an uninterrupted run. `train_phase()` appends recall measured with the stored training `k` to that branch's history; separate retrieval evaluations return scores without changing the history. Existing commands, result columns, and `run()` return values are unchanged.
 
+For detailed AB evaluation, call `evaluate_ab_recall()` on the same frozen endpoint. Its required `ac_epochs` argument must count AC epochs **actually completed** at that endpoint, including zero for an AB-only branch. A unique nearest response is labeled `correct_target` (B_i), `learned_same_cue_competitor_intrusion` (C_i after AC training), `untrained_c_response` (C_i without AC training), `other_b` (B_j), or `other_c` (C_j), with j different from i. All B and C candidates remain in both conditions.
+
+```python
+import json
+from pathlib import Path
+from src.abac import evaluate_ab_recall
+
+# Use the baseline and interference checkpoints constructed above.
+for name, branch in (("baseline", baseline), ("interference", interference)):
+    actual_ac_epochs = sum(phase == "AC" for phase, _, _ in branch.history)
+    records = evaluate_ab_recall(branch.net, branch.task, ac_epochs=actual_ac_epochs,
+                                 retrieval_k=4)
+    destination = Path("results") / f"{name}_probe_evaluation.json"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(json.dumps(records, indent=2, allow_nan=False) + "\n",
+                           encoding="utf-8")
+```
+
+Each record saves the reconstructed associate vector and squared distances keyed by zero-based candidate labels (`B_0`, ..., `C_0`, ...). `nearest_candidates` lists every candidate within absolute squared-distance tolerance `tie_atol` (default 1e-12, no relative tolerance) of the minimum. Multiple nearest identities receive category `ambiguous`; `ambiguity_reasons` distinguishes distinct vectors with tied distances from exact duplicate candidates, or reports both. Duplicates among losing candidates do not make a unique response ambiguous. `target_rank` is one-based and gives the best rank among target-distance ties; `target_rank_max` gives the last rank in that tie. `target_vs_c_margin = d(C_i) - d(B_i)`, so a positive margin favors B_i.
+
+`bc_projection` saves the coefficient t on the infinite line B_i + t(C_i - B_i), with B_i at 0 and C_i at 1, without clipping to that segment. `bc_line_residual` saves the Euclidean distance from the line. Both are `null` in JSON when B_i and C_i are identical and no unique line exists. These are exploratory measurements: an unrelated output, including another B item, can project between 0 and 1. No blend category is assigned.
+
+`recall()` retains its scalar API and first-candidate `argmin` behavior, including ties and duplicate candidates. The detailed records save `legacy_selected_candidate` and `legacy_correct` separately; averaging `legacy_correct` exactly reproduces `recall(net, task, "AB", retrieval_k=...)`, even when the detailed category is ambiguous.
+
 ## Checks
 
 ```powershell
@@ -307,3 +332,5 @@ uv run python -m unittest discover -s tests -v
 The automated checks cover numerical gradients through encoder, decoder, recurrence, every internal k-winner gate, and the activity penalty; energy descent during dense asynchronous updates; finite activations for extreme inputs; vector/batch agreement; equivalence to the dense and k-winner feedforward models with recurrence disabled; retained-position counts and sparsity validation; reduced activity under a low target; matched zero-penalty controls; summary statistics; and CSV output from small command-line sweeps. Condition checks verify that Baseline never trains AC, Interference begins AC with the identical trained AB weights, both use the original AB cues, named recall scores reproduce the earlier wide-format endpoints, and summaries keep conditions and sparsity settings separate. All 34 current checks passed for the December 6 reruns; their environment and Python 3.10 test-syntax adaptation are recorded in the [experiment report](results/recurrent_kwta_2026-12-06/README.md).
 
 Additional checks compare default and overridden retrieval against explicit gate equations in both modes, including zero sweeps and dense retrieval. They evaluate several winner counts on read-only weights without retraining, verify unchanged state and default recall after successful or failed evaluation, check independent copies of every checkpoint component, reproduce uninterrupted training from the copied RNG state, and confirm that the condition sweep trains AB only once per setting and seed.
+
+Constructed recall examples cover every AB response category, trained versus untrained C_i labels with identical candidates, tied winners, duplicate winners within and across lists, tied target ranks, signed margins, undefined geometry for identical templates, unclipped projections, and an unrelated other-B output projecting halfway between B_i and C_i. Frozen-network checks verify JSON serialization, retrieval overrides, agreement with historical scalar recall, and unchanged checkpoint state.

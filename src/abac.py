@@ -8,6 +8,7 @@ import numpy as np
 from src.autoencoder import Autoencoder, KWTA_MODES
 from src.checkpoint import TrainingCheckpoint
 from src.patterns import Layout, make_task
+from src.recall_evaluation import evaluate_ab_recall
 
 
 CONDITIONS = ("baseline", "interference")
