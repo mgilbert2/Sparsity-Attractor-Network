@@ -24,9 +24,23 @@ class Hopfield:
         np.fill_diagonal(self.W_R, 0)
         self.steps = steps
 
-    def forward(self, drive, return_cache=False, k=None):
-        """Run sweeps, optionally inhibiting all but k units between sweeps."""
-        initial_state = sigmoid(drive)
+    def forward(self, drive, return_cache=False, k=None, retrieval_noise=None):
+        """Settle with optional kWTA and fixed evaluation-only preactivation noise.
+
+        retrieval_noise has shape [..., steps+1, neurons], matching drive's
+        leading probe dimensions. Slot zero is initialization, later slots
+        are asynchronous sweeps. Entries are additive pre-sigmoid field values.
+        """
+        if retrieval_noise is not None:
+            if return_cache:
+                raise ValueError("Retrieval noise is evaluation-only; training cache is disabled")
+            retrieval_noise = np.asarray(retrieval_noise)
+            expected = drive.shape[:-1] + (self.steps + 1, len(self.W_R))
+            if retrieval_noise.shape != expected or not np.isfinite(retrieval_noise).all():
+                raise ValueError(f"Retrieval noise must be finite with shape {expected}")
+        # Slot zero perturbs initial preactivations, not the persistent drive.
+        initial_state = sigmoid(drive if retrieval_noise is None
+                                else drive + retrieval_noise[..., 0, :])
         state = initial_state.copy()
         updates = []
         if k is not None and k != len(self.W_R):
@@ -34,13 +48,15 @@ class Hopfield:
             state, mask = k_winners_take_all(state, k, return_mask=True)
             if return_cache:
                 updates.append((None, mask, None))
-        for _ in range(self.steps):
+        for sweep in range(self.steps):
             for neuron in range(len(self.W_R)):
                 if return_cache:
                     previous_state = state.copy()
-                # Dense asynchronous updates lower the usual Hopfield energy;
+                # Noiseless dense updates lower the usual Hopfield energy;
                 # the optional hard inhibition between sweeps need not do so.
                 field = drive[..., neuron] + state @ self.W_R[:, neuron]
+                if retrieval_noise is not None:
+                    field = field + retrieval_noise[..., sweep + 1, neuron]
                 state[..., neuron] = sigmoid(field)
                 if return_cache:
                     updates.append((neuron, previous_state,

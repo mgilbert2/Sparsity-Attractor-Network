@@ -6,24 +6,27 @@ from pathlib import Path
 import numpy as np
 
 from src.autoencoder import Autoencoder, KWTA_MODES
+from src.decay_noise import make_retrieval_noise, weaken_checkpoint
 from src.checkpoint import TrainingCheckpoint
 from src.patterns import Layout, make_task
 from src.perturbation import DAMAGE_SCOPES, damage_checkpoint
 from src.recall_evaluation import evaluate_ab_recall
 
 
-CONDITIONS = ("baseline", "interference", "perturbation")
+CONDITIONS = ("baseline", "interference", "perturbation", "decay_noise")
 
 
-def recall(net, task, list_name, retrieval_k=None):
+def recall(net, task, list_name, retrieval_k=None, retrieval_noise=None):
     """Fraction of probes whose B/C output is nearest the correct item.
 
     Candidates are all B and C items, so a wrong-list answer counts
     as an error. retrieval_k overrides inhibition only for this evaluation;
-    omitted or None uses the network's stored training k.
+    omitted or None uses the network's stored training k. retrieval_noise is
+    an optional fixed [probe, initialization/sweep, neuron] preactivation array.
     """
     # The network's B/C output for each probe (A and L given, B/C blank).
-    y = net.forward(task.probe(list_name), retrieval_k=retrieval_k)[:, task.layout.bc]
+    noise_options = {} if retrieval_noise is None else {"retrieval_noise": retrieval_noise}
+    y = net.forward(task.probe(list_name), retrieval_k=retrieval_k, **noise_options)[:, task.layout.bc]
 
     # Squared distance from each output to each of the B and C items.
     candidates = np.vstack([task.B, task.C])
@@ -85,13 +88,15 @@ def run(n_pairs=8, n_hidden=40, lr=0.2, sparsity=1.0, epochs_ab=100,
         epochs_ac=100, with_probes=True, seed=0, hopfield_steps=3,
         hidden_target=None, sparsity_weight=1.0, condition="interference",
         kwta_mode="recurrent", damage_scope="all", damage_magnitude=0.1,
-        damage_seed=0, damage_replicate=0):
+        damage_seed=0, damage_replicate=0, weight_scale=0.9):
     """Train AB, then optionally learn AC or damage an independent AB copy.
 
     Returns the network, the task, and a history of
     (phase, AB recall, AC recall), one entry per epoch.
     All conditions test AB with A and context1; only interference trains AC.
     History records learning epochs, not the post-damage endpoint.
+    decay_noise returns weakened weights; supply explicit retrieval_noise to
+    evaluation functions so training cannot inherit a persistent noise setting.
     """
     if condition not in CONDITIONS:
         raise ValueError(f"Condition must be one of {CONDITIONS}")
@@ -109,6 +114,8 @@ def run(n_pairs=8, n_hidden=40, lr=0.2, sparsity=1.0, epochs_ab=100,
     elif condition == "perturbation":
         checkpoint = damage_checkpoint(checkpoint, damage_magnitude, damage_scope,
                                        damage_seed, seed, damage_replicate)
+    elif condition == "decay_noise":
+        checkpoint = weaken_checkpoint(checkpoint, weight_scale, damage_scope)
     return checkpoint.net, checkpoint.task, checkpoint.history
 
 
@@ -150,11 +157,15 @@ def main():
     """Command-line entry point: parse flags, run, print, and plot."""
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--condition", choices=CONDITIONS, default="interference",
-                   help="baseline: AB only; interference: AB then AC; perturbation: damage after AB")
+                   help="AB only, AC interference, weight perturbation, or weakening plus retrieval noise")
     p.add_argument("--damage-scope", choices=DAMAGE_SCOPES, default="all")
     p.add_argument("--damage-magnitude", type=float, default=0.1)
     p.add_argument("--damage-seed", type=int, default=0)
     p.add_argument("--damage-replicate", type=int, default=0)
+    p.add_argument("--weight-scale", type=float, default=0.9)
+    p.add_argument("--noise-sd", type=float, default=0.1)
+    p.add_argument("--noise-seed", type=int, default=0)
+    p.add_argument("--noise-replicate", type=int, default=0)
     p.add_argument("--pairs", type=int, default=8)
     p.add_argument("--hidden", type=int, default=40)
     p.add_argument("--hopfield-steps", type=int, default=3,
@@ -198,11 +209,18 @@ def main():
         sparsity_weight=args.sparsity_weight, condition=args.condition,
         kwta_mode=args.kwta_mode, damage_scope=args.damage_scope,
         damage_magnitude=args.damage_magnitude, damage_seed=args.damage_seed,
-        damage_replicate=args.damage_replicate)
+        damage_replicate=args.damage_replicate, weight_scale=args.weight_scale)
     print(f"condition={args.condition}; AB recall uses A + context1")
     print(f"{net.k} of {args.hidden} hidden positions retained; kWTA={net.kwta_mode}\n")
     print_history(history, args.every)
-    print(f"endpoint AB recall={recall(net, task, 'AB'):.3f}; "
+    noise = None
+    if args.condition == "decay_noise":
+        noise = make_retrieval_noise(args.pairs, args.hidden, args.hopfield_steps,
+                                     args.noise_sd, args.noise_seed, args.seed, args.noise_replicate)
+        print(f"weight_scale={args.weight_scale}; scope={args.damage_scope}; biases_scaled=False; "
+              f"noise_sd={args.noise_sd} preactivation units; noise_seed={args.noise_seed}; "
+              f"noise_replicate={args.noise_replicate}")
+    print(f"endpoint AB recall={recall(net, task, 'AB', retrieval_noise=noise):.3f}; "
           f"c_learned={args.condition == 'interference'}")
     if args.condition == "perturbation":
         print(f"damage_scope={args.damage_scope}; damage_magnitude={args.damage_magnitude}; "

@@ -12,6 +12,9 @@ def plot_conditions(summary, path):
     if len({(row.get("retrieval_k"), row.get("damage_scope"), row.get("damage_magnitude"))
             for row in summary if row["condition"] == "perturbation"}) > 1 or len({row.get("retrieval_k") for row in summary}) > 1:
         raise ValueError("Plot one retrieval_k and damage setting at a time")
+    if len({(row.get("weight_scope"), row.get("weight_scale"), row.get("noise_sd"))
+            for row in summary if row["condition"] == "decay_noise"}) > 1:
+        raise ValueError("Plot one weight weakening and retrieval noise setting at a time")
     steps = list(dict.fromkeys(row["hopfield_steps"] for row in summary))
     targets = list(dict.fromkeys(row["hidden_target"] for row in summary))
     conditions = list(dict.fromkeys(row["condition"] for row in summary))
@@ -22,7 +25,7 @@ def plot_conditions(summary, path):
                              figsize=(4.2 * len(targets), 3.8 * len(steps)))
     positions = np.arange(len(fractions))
     width = 0.8 / len(conditions)
-    colors = {"baseline": "#286a9d", "interference": "#c36c28", "perturbation": "#5c9242"}
+    colors = {"baseline": "#286a9d", "interference": "#c36c28", "perturbation": "#5c9242", "decay_noise": "#8357a4"}
     for row_index, step_count in enumerate(steps):
         for column_index, target in enumerate(targets):
             axis = axes[row_index, column_index]

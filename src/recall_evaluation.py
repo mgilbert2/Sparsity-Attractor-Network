@@ -16,7 +16,8 @@ def _bc_line_geometry(reconstruction, target, same_cue_c):
     return projection, residual
 
 
-def evaluate_ab_recall(net, task, *, ac_epochs, retrieval_k=None, tie_atol=1e-12):
+def evaluate_ab_recall(net, task, *, ac_epochs, retrieval_k=None, tie_atol=1e-12,
+                       retrieval_noise=None):
     """Return JSON-ready records for AB probes against every B and C item.
 
     ac_epochs is the number of AC epochs actually completed at this endpoint,
@@ -38,7 +39,8 @@ def evaluate_ab_recall(net, task, *, ac_epochs, retrieval_k=None, tie_atol=1e-12
 
     legacy_correct and legacy_selected_candidate retain recall()'s first-argmin
     tie breaking, independently of the ambiguity-aware category. Evaluation
-    forwards retrieval_k without changing the network or task.
+    forwards retrieval_k and optional fixed retrieval_noise without changing
+    the network or task. Noise uses [probe, initialization/sweep, neuron] indices.
     """
     if (isinstance(ac_epochs, (bool, np.bool_))
             or not isinstance(ac_epochs, (int, np.integer)) or ac_epochs < 0):
@@ -46,8 +48,9 @@ def evaluate_ab_recall(net, task, *, ac_epochs, retrieval_k=None, tie_atol=1e-12
     if not np.isfinite(tie_atol) or tie_atol < 0:
         raise ValueError("tie_atol must be finite and nonnegative")
 
+    noise_options = {} if retrieval_noise is None else {"retrieval_noise": retrieval_noise}
     reconstructions = net.forward(
-        task.probe("AB"), retrieval_k=retrieval_k)[:, task.layout.bc]
+        task.probe("AB"), retrieval_k=retrieval_k, **noise_options)[:, task.layout.bc]
     # Keep the same full candidate set even when C has never been trained.
     candidates = np.vstack([task.B, task.C])
     if not np.isfinite(reconstructions).all() or not np.isfinite(candidates).all():

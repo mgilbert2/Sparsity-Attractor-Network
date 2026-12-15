@@ -108,9 +108,9 @@ The training objective adds `sparsity_weight * n_hidden / 2 * (mean(h) - hidden_
 
 `--sparsity` and `--hidden-target` are separate controls: the first retains a fixed number of positions, and the second encourages a mean activation. They can be combined, but the hard gate limits the achievable mean activity to at most `k / n_hidden` because all other positions are zero.
 
-The default sweep compares no penalty and targets of 0.05, 0.1, 0.2, and 0.4, using seeds 0â€“4. It tests both the feedforward control (0 recurrent sweeps) and the Hopfield model (3 sweeps), keeping hidden width, input patterns, initialization, and training order matched within each seed. Use `--hopfield-steps 3` to test only the Hopfield model. Both training phases use 100 epochs, as in the main experiment; the same epoch, hidden-width, pair-count, learning-rate, and probe-training options are available.
+The default sweep compares no penalty and targets of 0.05, 0.1, 0.2, and 0.4, using seeds 0Ã¢â‚¬â€œ4. It tests both the feedforward control (0 recurrent sweeps) and the Hopfield model (3 sweeps), keeping hidden width, input patterns, initialization, and training order matched within each seed. Use `--hopfield-steps 3` to test only the Hopfield model. Both training phases use 100 epochs, as in the main experiment; the same epoch, hidden-width, pair-count, learning-rate, and probe-training options are available.
 
-Raw results go to `figures/hidden_sparsity.csv`, and means plus sample standard deviations across seeds go to `figures/hidden_sparsity_summary.csv`. Use `--output` to choose another location. Each result includes AB recall after AB, AB and AC recall after AC, signed AB forgetting (AB before AC minus AB after AC), and measured hidden activity on both lists' final recall probes. Both mean sigmoid activation and the fraction of activations above 0.5 are recorded, so low mean activity can be distinguished from fewer strongly active neurons. The optional plot shows mean Â± sample standard deviation across seeds.
+Raw results go to `figures/hidden_sparsity.csv`, and means plus sample standard deviations across seeds go to `figures/hidden_sparsity_summary.csv`. Use `--output` to choose another location. Each result includes AB recall after AB, AB and AC recall after AC, signed AB forgetting (AB before AC minus AB after AC), and measured hidden activity on both lists' final recall probes. Both mean sigmoid activation and the fraction of activations above 0.5 are recorded, so low mean activity can be distinguished from fewer strongly active neurons. The optional plot shows mean Ã‚Â± sample standard deviation across seeds.
 
 Every configuration starts with a fresh network. Completed raw rows are flushed to disk as runs finish; the summary is written after the sweep completes. Changing `--output` changes the summary's location and stem as well.
 
@@ -374,3 +374,53 @@ The existing default condition sweep still compares baseline and interference;
 include `perturbation` explicitly to add the damage control. The single-run
 `src.abac` API also accepts the damage options; its history contains training
 epochs only, so use endpoint evaluation for post-damage recall.
+
+
+### Weight weakening plus retrieval noise (`decay_noise`)
+
+This condition learns AB-context1, copies that checkpoint, multiplies selected
+weight matrices by `weight_scale`, then evaluates A + context1 with hidden
+preactivation noise. It never learns AC. This is **weight weakening plus retrieval
+noise**, with no elapsed-time interpretation or time parameter.
+
+Use the existing `--damage-scope encoder|recurrent|decoder|all` choices to select
+which matrices to weaken (default `all`). Both biases stay unchanged, recorded as
+`biases_scaled=False`. Scales must be between 0 and 1; uniform scaling preserves
+recurrent symmetry and a zero diagonal. Noise affects hidden preactivations
+regardless of the selected weight scope, including when only the decoder weakens.
+
+Noise is independent, zero-mean additive Gaussian noise in **absolute hidden
+preactivation units** (the dimensionless input to the sigmoid, or logit units).
+`noise_sd` is its standard deviation, not a fraction of weight RMS or hidden
+activation. Initialization uses `sigmoid(encoder_drive + noise[probe, 0, neuron])`.
+Each asynchronous update uses `sigmoid(encoder_drive + recurrent_field +
+noise[probe, sweep+1, neuron])`, using the current asynchronously updated state.
+Initialization noise is not kept in the encoder drive on subsequent sweeps.
+Zero-sweep networks receive initialization noise only. Both recurrent and readout
+kWTA modes support this evaluation noise.
+
+Noise is pre-generated with shape `[probe, sweeps+1, neuron]` using a separate RNG
+keyed by noise seed, checkpoint seed, and noise replicate. The fixed array is
+reused for every `retrieval_k` and weight scale. SD settings scale the same underlying
+standard-normal samples. No noise is sampled inside settling or training.
+The no-noise training path and backward/gradient calculations remain deterministic;
+requesting a training cache together with retrieval noise is rejected.
+
+The default grid is `--weight-scales 1 0.9 --noise-sds 0 0.1`, yielding the unchanged
+control, weakening-only, noise-only, and combined settings from the same AB endpoint.
+Scale 1 with SD 0 reproduces baseline exactly, including reconstructed outputs.
+
+```powershell
+uv run python -m src.sweep --conditions baseline decay_noise --targets none --seeds 0 1 2 --sparsities 0.1 0.4 1 --damage-scope all --weight-scales 1 0.9 --noise-sds 0 0.1 --noise-seed 42 --noise-replicates 3 --retrieval-ks 1 4 40 --output results/weakening_noise.csv
+```
+
+Raw CSV rows record `weight_scope`, `weight_scale`, `biases_scaled`, `noise_sd`,
+`noise_units`, `noise_seed`, `noise_replicate`, training seed, and `c_learned`.
+Summaries keep weakening factors and noise SDs separate; replicate observations
+are counted separately from unique training seeds. Plot one weakening/noise setting
+and retrieval_k at a time. `src.abac --condition decay_noise` runs one combined
+setting using `--weight-scale` and `--noise-sd`. Its `run()` API returns the weakened
+network and deterministic AB training history; callers supply a fixed array from
+`make_retrieval_noise()` explicitly to `forward()`, `recall()`, or
+`evaluate_ab_recall()` for noisy evaluation. No persistent noise setting is stored
+on the network, so later training cannot inherit evaluation noise.

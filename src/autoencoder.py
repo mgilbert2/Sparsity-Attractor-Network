@@ -41,25 +41,27 @@ class Autoencoder:
         """Input pattern to the external drive of the hidden Hopfield neurons."""
         return x @ self.W + self.b
 
-    def hidden_state(self, x, retrieval_k=None):
+    def hidden_state(self, x, retrieval_k=None, retrieval_noise=None):
         """Settle with an optional retrieval winner count, leaving training k intact."""
         k = self.k if retrieval_k is None else retrieval_k
         n_hidden = self.W.shape[1]
         if not isinstance(k, (int, np.integer)) or not 1 <= k <= n_hidden:
             raise ValueError("retrieval_k must be between 1 and the number of hidden units")
         # Pass the retrieval count to the gates without changing model settings.
+        noise_options = {} if retrieval_noise is None else {"retrieval_noise": retrieval_noise}
         if self.kwta_mode == "recurrent":
-            return self.hopfield.forward(self.encode(x), k=k)
-        settled = self.hopfield.forward(self.encode(x))
+            return self.hopfield.forward(self.encode(x), k=k, **noise_options)
+        settled = self.hopfield.forward(self.encode(x), **noise_options)
         return k_winners_take_all(settled, k)
 
     def decode(self, h):
         """Hidden activations to output pattern."""
         return sigmoid(h @ self.W_out + self.b_out)
 
-    def forward(self, x, retrieval_k=None):
+    def forward(self, x, retrieval_k=None, retrieval_noise=None):
         """Reconstruct using training k unless a retrieval winner count is given."""
-        return self.decode(self.hidden_state(x, retrieval_k=retrieval_k))
+        return self.decode(self.hidden_state(x, retrieval_k=retrieval_k,
+                                             retrieval_noise=retrieval_noise))
 
     def activity_penalty(self, h):
         """Return the population activity penalty and its hidden-state gradient."""

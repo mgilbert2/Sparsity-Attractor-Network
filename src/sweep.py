@@ -99,6 +99,10 @@ def main():
     parser.add_argument("--damage-seed", type=int, default=0)
     parser.add_argument("--damage-replicates", type=int, default=1)
     parser.add_argument("--retrieval-ks", type=int, nargs="+", default=[None])
+    parser.add_argument("--weight-scales", type=float, nargs="+", default=[1.0, 0.9])
+    parser.add_argument("--noise-sds", type=float, nargs="+", default=[0.0, 0.1])
+    parser.add_argument("--noise-seed", type=int, default=0)
+    parser.add_argument("--noise-replicates", type=int, default=1)
     parser.add_argument("--targets", type=parse_target, nargs="+",
                         default=[None, 0.05, 0.1, 0.2, 0.4])
     parser.add_argument("--seeds", type=int, nargs="+", default=list(range(5)))
@@ -151,7 +155,9 @@ def main():
         experiments = sweep_conditions(
             conditions=args.conditions, sparsities=fractions, retrieval_ks=args.retrieval_ks,
             damage_scope=args.damage_scope, damage_magnitude=args.damage_magnitude,
-            damage_seed=args.damage_seed, damage_replicates=args.damage_replicates, **settings)
+            damage_seed=args.damage_seed, damage_replicates=args.damage_replicates,
+            weight_scales=args.weight_scales, noise_sds=args.noise_sds,
+            noise_seed=args.noise_seed, noise_replicates=args.noise_replicates, **settings)
     with args.output.open("w", newline="", encoding="utf-8") as handle:
         writer = None
         for row in experiments:
