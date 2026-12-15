@@ -8,6 +8,7 @@ import numpy as np
 
 from src.abac import CONDITIONS, run
 from src.autoencoder import KWTA_MODES
+from src.perturbation import DAMAGE_SCOPES
 from src.conditions import summarize_conditions, sweep_conditions
 
 
@@ -93,6 +94,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--conditions", choices=CONDITIONS, nargs="+", default=None,
                         help="compare named protocols, both testing A + context1")
+    parser.add_argument("--damage-scope", choices=DAMAGE_SCOPES, default="all")
+    parser.add_argument("--damage-magnitude", type=float, default=0.1)
+    parser.add_argument("--damage-seed", type=int, default=0)
+    parser.add_argument("--damage-replicates", type=int, default=1)
+    parser.add_argument("--retrieval-ks", type=int, nargs="+", default=[None])
     parser.add_argument("--targets", type=parse_target, nargs="+",
                         default=[None, 0.05, 0.1, 0.2, 0.4])
     parser.add_argument("--seeds", type=int, nargs="+", default=list(range(5)))
@@ -142,7 +148,10 @@ def main():
     if args.conditions is None:
         experiments = sweep(sparsity=args.sparsity, **settings)
     else:
-        experiments = sweep_conditions(conditions=args.conditions, sparsities=fractions, **settings)
+        experiments = sweep_conditions(
+            conditions=args.conditions, sparsities=fractions, retrieval_ks=args.retrieval_ks,
+            damage_scope=args.damage_scope, damage_magnitude=args.damage_magnitude,
+            damage_seed=args.damage_seed, damage_replicates=args.damage_replicates, **settings)
     with args.output.open("w", newline="", encoding="utf-8") as handle:
         writer = None
         for row in experiments:

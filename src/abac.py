@@ -1,4 +1,4 @@
-"""Baseline AB learning or AB/AC interference, with recall after every epoch."""
+"""AB learning with optional AC interference or post-learning weight damage."""
 
 import argparse
 from pathlib import Path
@@ -8,10 +8,11 @@ import numpy as np
 from src.autoencoder import Autoencoder, KWTA_MODES
 from src.checkpoint import TrainingCheckpoint
 from src.patterns import Layout, make_task
+from src.perturbation import DAMAGE_SCOPES, damage_checkpoint
 from src.recall_evaluation import evaluate_ab_recall
 
 
-CONDITIONS = ("baseline", "interference")
+CONDITIONS = ("baseline", "interference", "perturbation")
 
 
 def recall(net, task, list_name, retrieval_k=None):
@@ -83,12 +84,14 @@ def train_ab(n_pairs=8, n_hidden=40, lr=0.2, sparsity=1.0, epochs_ab=100,
 def run(n_pairs=8, n_hidden=40, lr=0.2, sparsity=1.0, epochs_ab=100,
         epochs_ac=100, with_probes=True, seed=0, hopfield_steps=3,
         hidden_target=None, sparsity_weight=1.0, condition="interference",
-        kwta_mode="recurrent"):
-    """Train AB alone (baseline) or AB then AC (interference).
+        kwta_mode="recurrent", damage_scope="all", damage_magnitude=0.1,
+        damage_seed=0, damage_replicate=0):
+    """Train AB, then optionally learn AC or damage an independent AB copy.
 
     Returns the network, the task, and a history of
     (phase, AB recall, AC recall), one entry per epoch.
-    Both conditions test AB with A and context1; baseline never trains AC.
+    All conditions test AB with A and context1; only interference trains AC.
+    History records learning epochs, not the post-damage endpoint.
     """
     if condition not in CONDITIONS:
         raise ValueError(f"Condition must be one of {CONDITIONS}")
@@ -103,6 +106,9 @@ def run(n_pairs=8, n_hidden=40, lr=0.2, sparsity=1.0, epochs_ab=100,
         sparsity_weight=sparsity_weight, kwta_mode=kwta_mode)
     if condition == "interference":
         train_phase(checkpoint, "AC", epochs_ac)
+    elif condition == "perturbation":
+        checkpoint = damage_checkpoint(checkpoint, damage_magnitude, damage_scope,
+                                       damage_seed, seed, damage_replicate)
     return checkpoint.net, checkpoint.task, checkpoint.history
 
 
@@ -144,7 +150,11 @@ def main():
     """Command-line entry point: parse flags, run, print, and plot."""
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--condition", choices=CONDITIONS, default="interference",
-                   help="baseline: train AB only; interference: train AB then AC")
+                   help="baseline: AB only; interference: AB then AC; perturbation: damage after AB")
+    p.add_argument("--damage-scope", choices=DAMAGE_SCOPES, default="all")
+    p.add_argument("--damage-magnitude", type=float, default=0.1)
+    p.add_argument("--damage-seed", type=int, default=0)
+    p.add_argument("--damage-replicate", type=int, default=0)
     p.add_argument("--pairs", type=int, default=8)
     p.add_argument("--hidden", type=int, default=40)
     p.add_argument("--hopfield-steps", type=int, default=3,
@@ -180,16 +190,23 @@ def main():
         p.error("--hidden-target must be between 0 and 1")
     if not np.isfinite(args.sparsity_weight) or args.sparsity_weight < 0:
         p.error("--sparsity-weight must be finite and nonnegative")
-    net, _, history = run(
+    net, task, history = run(
         n_pairs=args.pairs, n_hidden=args.hidden, lr=args.lr, sparsity=args.sparsity,
         epochs_ab=args.epochs_ab, epochs_ac=args.epochs_ac,
         with_probes=not args.no_probes, seed=args.seed,
         hopfield_steps=args.hopfield_steps, hidden_target=args.hidden_target,
         sparsity_weight=args.sparsity_weight, condition=args.condition,
-        kwta_mode=args.kwta_mode)
+        kwta_mode=args.kwta_mode, damage_scope=args.damage_scope,
+        damage_magnitude=args.damage_magnitude, damage_seed=args.damage_seed,
+        damage_replicate=args.damage_replicate)
     print(f"condition={args.condition}; AB recall uses A + context1")
     print(f"{net.k} of {args.hidden} hidden positions retained; kWTA={net.kwta_mode}\n")
     print_history(history, args.every)
+    print(f"endpoint AB recall={recall(net, task, 'AB'):.3f}; "
+          f"c_learned={args.condition == 'interference'}")
+    if args.condition == "perturbation":
+        print(f"damage_scope={args.damage_scope}; damage_magnitude={args.damage_magnitude}; "
+              f"damage_seed={args.damage_seed}; damage_replicate={args.damage_replicate}")
     if args.plot:
         plot_history(history, args.plot)
 

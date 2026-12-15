@@ -9,6 +9,9 @@ def plot_conditions(summary, path):
     """Compare AB recall under named conditions for each sparsity and model."""
     import matplotlib.pyplot as plt
 
+    if len({(row.get("retrieval_k"), row.get("damage_scope"), row.get("damage_magnitude"))
+            for row in summary if row["condition"] == "perturbation"}) > 1 or len({row.get("retrieval_k") for row in summary}) > 1:
+        raise ValueError("Plot one retrieval_k and damage setting at a time")
     steps = list(dict.fromkeys(row["hopfield_steps"] for row in summary))
     targets = list(dict.fromkeys(row["hidden_target"] for row in summary))
     conditions = list(dict.fromkeys(row["condition"] for row in summary))
@@ -19,7 +22,7 @@ def plot_conditions(summary, path):
                              figsize=(4.2 * len(targets), 3.8 * len(steps)))
     positions = np.arange(len(fractions))
     width = 0.8 / len(conditions)
-    colors = {"baseline": "#286a9d", "interference": "#c36c28"}
+    colors = {"baseline": "#286a9d", "interference": "#c36c28", "perturbation": "#5c9242"}
     for row_index, step_count in enumerate(steps):
         for column_index, target in enumerate(targets):
             axis = axes[row_index, column_index]
@@ -39,7 +42,7 @@ def plot_conditions(summary, path):
             axis.yaxis.grid(True, alpha=0.2)
             axis.set_axisbelow(True)
     axes[0, 0].legend(frameon=False)
-    fig.suptitle("Baseline vs Interference: mean +/- sample SD across seeds")
+    fig.suptitle("Learning conditions: mean +/- sample SD across observations")
     fig.tight_layout()
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=150)

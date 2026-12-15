@@ -108,9 +108,9 @@ The training objective adds `sparsity_weight * n_hidden / 2 * (mean(h) - hidden_
 
 `--sparsity` and `--hidden-target` are separate controls: the first retains a fixed number of positions, and the second encourages a mean activation. They can be combined, but the hard gate limits the achievable mean activity to at most `k / n_hidden` because all other positions are zero.
 
-The default sweep compares no penalty and targets of 0.05, 0.1, 0.2, and 0.4, using seeds 0–4. It tests both the feedforward control (0 recurrent sweeps) and the Hopfield model (3 sweeps), keeping hidden width, input patterns, initialization, and training order matched within each seed. Use `--hopfield-steps 3` to test only the Hopfield model. Both training phases use 100 epochs, as in the main experiment; the same epoch, hidden-width, pair-count, learning-rate, and probe-training options are available.
+The default sweep compares no penalty and targets of 0.05, 0.1, 0.2, and 0.4, using seeds 0â€“4. It tests both the feedforward control (0 recurrent sweeps) and the Hopfield model (3 sweeps), keeping hidden width, input patterns, initialization, and training order matched within each seed. Use `--hopfield-steps 3` to test only the Hopfield model. Both training phases use 100 epochs, as in the main experiment; the same epoch, hidden-width, pair-count, learning-rate, and probe-training options are available.
 
-Raw results go to `figures/hidden_sparsity.csv`, and means plus sample standard deviations across seeds go to `figures/hidden_sparsity_summary.csv`. Use `--output` to choose another location. Each result includes AB recall after AB, AB and AC recall after AC, signed AB forgetting (AB before AC minus AB after AC), and measured hidden activity on both lists' final recall probes. Both mean sigmoid activation and the fraction of activations above 0.5 are recorded, so low mean activity can be distinguished from fewer strongly active neurons. The optional plot shows mean ± sample standard deviation across seeds.
+Raw results go to `figures/hidden_sparsity.csv`, and means plus sample standard deviations across seeds go to `figures/hidden_sparsity_summary.csv`. Use `--output` to choose another location. Each result includes AB recall after AB, AB and AC recall after AC, signed AB forgetting (AB before AC minus AB after AC), and measured hidden activity on both lists' final recall probes. Both mean sigmoid activation and the fraction of activations above 0.5 are recorded, so low mean activity can be distinguished from fewer strongly active neurons. The optional plot shows mean Â± sample standard deviation across seeds.
 
 Every configuration starts with a fresh network. Completed raw rows are flushed to disk as runs finish; the summary is written after the sweep completes. Changing `--output` changes the summary's location and stem as well.
 
@@ -334,3 +334,43 @@ The automated checks cover numerical gradients through encoder, decoder, recurre
 Additional checks compare default and overridden retrieval against explicit gate equations in both modes, including zero sweeps and dense retrieval. They evaluate several winner counts on read-only weights without retraining, verify unchanged state and default recall after successful or failed evaluation, check independent copies of every checkpoint component, reproduce uninterrupted training from the copied RNG state, and confirm that the condition sweep trains AB only once per setting and seed.
 
 Constructed recall examples cover every AB response category, trained versus untrained C_i labels with identical candidates, tied winners, duplicate winners within and across lists, tied target ranks, signed margins, undefined geometry for identical templates, unclipped projections, and an unrelated other-B output projecting halfway between B_i and C_i. Frozen-network checks verify JSON serialization, retrieval overrides, agreement with historical scalar recall, and unchanged checkpoint state.
+
+
+### Matched baseline, interference, and perturbation protocols
+
+Named condition sweeps learn AB-context1 once per training setting and seed,
+then deep-copy the complete checkpoint for every condition. Baseline stops there;
+interference continues AC-context2 with the same A cues; perturbation adds weight
+noise without any AC training. Every endpoint is tested with A + context1.
+
+The initial perturbation default is `--damage-scope all`: encoder (`W`), recurrent
+(`W_R`), and decoder (`W_out`), with both biases unchanged. Select `encoder`,
+`recurrent`, or `decoder` to damage only that matrix. The default magnitude is 0.1.
+For each selected matrix, Gaussian noise has standard deviation
+`damage_magnitude * sqrt(mean(pre_damage_weights ** 2))`. RMS includes all matrix
+entries, including recurrent diagonal zeros. Recurrent noise uses independent
+upper-triangle edges mirrored to preserve symmetry and a zero diagonal. The
+magnitude specifies noise standard deviation, rather than exact realized RMS;
+a matrix with zero pre-damage RMS receives zero noise.
+
+Damage uses a separate NumPy SeedSequence keyed by damage seed, checkpoint seed,
+and damage replicate, with independent streams for the three matrices. Damage is
+sampled once per checkpoint and replicate, before all retrieval tests. Changing
+retrieval order or condition order cannot redraw damage or alter other branches.
+Zero magnitude leaves weights bitwise unchanged. Retrieval uses frozen weights
+and never changes the training winner count.
+
+```powershell
+uv run python -m src.sweep --conditions baseline interference perturbation --targets none --seeds 0 1 2 --sparsities 0.1 0.4 1 --damage-scope all --damage-magnitude 0.1 --damage-seed 42 --damage-replicates 3 --retrieval-ks 1 4 40 --output results/protocols.csv
+```
+
+Raw CSV rows save training seed, damage seed, scope, magnitude, replicate,
+retrieval_k, actual AC epochs, and `c_learned`. Baseline and interference have
+scope `none`, magnitude zero, and blank damage seed/replicate. Summaries separate
+scope, magnitude, retrieval_k, and whether C was learned; `n_seeds` counts unique
+training seeds and `n_observations` includes damage replicates. Summary SD is over
+all observations, so damage replicates are not independent training seeds.
+The existing default condition sweep still compares baseline and interference;
+include `perturbation` explicitly to add the damage control. The single-run
+`src.abac` API also accepts the damage options; its history contains training
+epochs only, so use endpoint evaluation for post-damage recall.

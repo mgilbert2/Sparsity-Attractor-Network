@@ -19,6 +19,8 @@ class TrainingCheckpoint:
     with_probes: bool = True
     history: list = field(default_factory=list)
 
+    damage: dict = field(default_factory=dict)
+
     def copy(self):
         """Return an independent branch with identical parameters and RNG state."""
         # Copy the whole state together, including nested arrays and configuration.
