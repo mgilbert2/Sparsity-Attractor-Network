@@ -30,3 +30,10 @@ replot *csvs:
 
 test:
     uv run python -m unittest discover -s tests -v
+
+# Paired retrieval experiment, always in a new directory
+retrieval *args:
+    uv run python -m src.retrieval {{args}}
+
+retrieval-smoke:
+    uv run python -m unittest discover -s tests -p test_retrieval_runner.py -v

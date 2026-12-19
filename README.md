@@ -424,3 +424,30 @@ network and deterministic AB training history; callers supply a fixed array from
 `make_retrieval_noise()` explicitly to `forward()`, `recall()`, or
 `evaluate_ab_recall()` for noisy evaluation. No persistent noise setting is stored
 on the network, so later training cannot inherit evaluation noise.
+
+### Paired retrieval experiment
+
+Run `just retrieval-smoke` to check the exported arithmetic in a temporary
+directory. To keep a tiny run, choose a fresh output path.
+
+```sh
+just retrieval --output results/retrieval-demo --training-sparsity 0.25 0.5 --retrieval-ks 1 2 4 --n-hidden 4 --n-pairs 3 --epochs-ab 2 --epochs-ac 1 --seeds 2 7 --damage-replicates 2 --noise-replicates 3
+```
+
+Each training fraction and seed gets one AB fit. The seed initializes task
+generation, model parameters and training shuffles. All four conditions run
+by default. Use `--conditions baseline interference` to select a subset.
+Retrieval counts share the same weights and noise within a sample.
+Dropout is disabled in this model. See `just retrieval --help` for controls.
+
+- `probes.jsonl` contains reconstructed associates, squared candidate distances,
+  categories, ranks, margins and B–C line diagnostics.
+- `samples.csv` scores each endpoint and retrieval count. Accuracy requires
+  a unique correct target. Ambiguity counts as error. Legacy accuracy uses
+  the first nearest candidate.
+- `networks.csv` averages repeated perturbations or noise draws per seed.
+  `summary.csv` gives equally weighted seed means and sample SDs (blank for
+  one seed). Each training fraction, retrieval count and damage setting stays separate.
+- `run.json` records arguments, timing, versions, Git revision when available
+  and source hashes. Checkpoint IDs in the data fingerprint serialized states,
+  so identical states can share an ID. No weight files are saved.
